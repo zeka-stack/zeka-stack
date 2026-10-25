@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <!--
+        Felodata Dashboard: 统一认证体系的第一个业务接入方(样板).
+        认证由 domi-auth-spring-boot-starter(验签拦截) + cubo-security(放行与基线)承担,
+        用户数据在 domi-ums, 本服务无数据库、无认证代码, 只保留纯业务接口.
+    -->
+    <parent>
+        <groupId>dev.dong4j</groupId>
+        <artifactId>arco-business-parent</artifactId>
+        <version>3.0.0-SNAPSHOT</version>
+        <relativePath/>
+    </parent>
+
+    <artifactId>zeka-admin</artifactId>
+    <name>Felodata Dashboard</name>
+    <description>后台业务服务(统一认证接入样板)</description>
+
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>dev.dong4j</groupId>
+                <artifactId>cubo-boot-dependencies</artifactId>
+                <version>3.0.0-SNAPSHOT</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+
+    <dependencies>
+        <!-- 启动 + 日志 + Servlet REST(统一响应/异常/拦截器体系), 无持久层 -->
+        <dependency>
+            <groupId>dev.dong4j</groupId>
+            <artifactId>cubo-framework-spring-boot-starter</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>dev.dong4j</groupId>
+            <artifactId>cubo-rest-servlet-spring-boot-starter</artifactId>
+        </dependency>
+
+        <!-- 统一认证接入: 验签拦截 + @CurrentUser 注入 + 可选内置登录端点 -->
+        <dependency>
+            <groupId>dev.dong4j</groupId>
+            <artifactId>domi-auth-spring-boot-starter</artifactId>
+            <version>3.0.0-SNAPSHOT</version>
+        </dependency>
+
+        <!-- 安全基线: 统一放行名单 + SecurityFilterChain -->
+        <dependency>
+            <groupId>dev.dong4j</groupId>
+            <artifactId>cubo-security-spring-boot-starter</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>dev.dong4j</groupId>
+            <artifactId>blen-kernel-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+                <version>3.5.4</version>
+                <configuration>
+                    <mainClass>dev.dong4j.zeka.admin.ZekaAdminApplication</mainClass>
+                </configuration>
+            </plugin>
+            <!-- 关闭 dockerfile 生成: 父链默认开启且其 YAML 解析对 Map 嵌套结构敏感 -->
+            <plugin>
+                <groupId>dev.dong4j</groupId>
+                <artifactId>arco-container-maven-plugin</artifactId>
+                <configuration>
+                    <skip>true</skip>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+</project>
