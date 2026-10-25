@@ -1,0 +1,7 @@
+# 允许执行安装脚本的依赖(esbuild 安装平台二进制, core-js 为 funding 提示)
+allowBuilds:
+  '@scarf/scarf': false
+  core-js: true
+  core-js-pure: true
+  es5-ext: false
+  esbuild: true
