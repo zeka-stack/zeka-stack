@@ -1,0 +1,814 @@
+# Zeka Stack 生产可用整改 Checklist
+
+日期：2026-10-28。
+
+来源：对《Zeka Stack 生产可用改进建议》及三份附录的二次复核。本清单按复核后的结论整理，不直接照单接收原报告；原文中与当前代码、框架行为或验证证据不一致的地方，已在对应条目中标明。
+
+## 使用规则
+
+1. 每个 `- [ ]` 条目都是一个可独立验收的整改项。
+2. 只有当该条目的全部验收标准通过后，才能把 `[ ]` 改为 `[x]`。
+3. 条目勾选后，应在文末“处理记录”中补充提交、测试报告、构建记录或 PR 链接。
+4. `结论` 使用四类标记：
+   - `确定成立`：源码、配置或最小验证直接支持该问题；
+   - `需要修正`：问题存在，但原报告的表现、范围或建议需要调整；
+   - `待验证`：有风险线索，尚缺运行或集成验证；
+   - `架构取舍`：不是单纯缺陷，需要产品和使用方决策。
+5. 本清单是整改计划，不表示所有问题都会在同一版本修复。P0 是相关能力上线前的硬门槛，P1 是发布与回归保障门槛，P2/P3 分阶段推进。
+
+## 当前处理进度
+
+2026-10-28 首批实施完成。顶层整改项共 70 项：已完成 4 项，部分完成 1 项，暂缓 1 项，其余 64 项待处理。`P0-08` 为不整改决策，不计入这 70 项。
+
+| 条目 | 状态 | 本轮结果 / 剩余事项 |
+| --- | --- | --- |
+| P0-01 JWT 身份链路 | 已完成 | 内置验签服务、Claims 构造、用户模型初始化和日志脱敏通过回归 |
+| P0-02 全局参数注入 | 已完成 | 默认关闭，共用业务身份服务，所有参数读取入口使用可信身份 |
+| P0-06 敏感字段加密 | 已完成 | SQL 执行后恢复实体，成功、异常、重复保存及 JDBC 读写通过回归 |
+| P0-10 雪花 ID | 部分完成 | 进程内重复已修复；跨实例节点分配、冲突发现及重启验收待完成 |
+| P0-11 Kafka 容器注册 | 已完成 | 复用原生工厂，嵌入式 Kafka 消费与容器启停通过回归 |
+| P0-03 HTTP 证书校验 | 暂缓 | 用户明确本轮不处理；候选清单第 4 项指本项，与 P0-04 无关 |
+
+## 复核基线
+
+- 核心仓库分支：`feature/ai-native`。
+- 复核时核心提交：
+  - `arco-supreme`: `9aec6a7`
+  - `arco-builder`: `c3fbe21`
+  - `arco-processor`: `80d3670`
+  - `arco-maven-plugin`: `70af91c`
+  - `blen-kernel`: `7ad0576`
+  - `cubo-starter`: `ddb4834`
+- 原附录 C 记录的 `cubo-starter` 提交为 `8ff6fd3`，该提交不在当前本地历史中；本清单按当前源码复核。
+- 已做的隔离验证：
+  - JJWT 0.12.6 下 `Jwts.claims().build().putAll(...)` 会因 Claims 不可变而失败；
+  - Hutool 5.8.36 下每次新建 `Snowflake` 连续调用 10,000 次只得到 7 个唯一 ID；
+  - Spring Environment 激活 `prod,mysql` 时，`@Profile("!prod")` 判定为 false。
+- 初次复核未做完整 Maven 构建、全量测试、数据库/MQ/K8s 连接和生产部署验证。本轮已补充目标模块的 Maven 定向验证、H2 数据库读写和嵌入式 Kafka 消费，具体证据见文末；仍未验证完整生产环境。
+
+## P0：安全与数据正确性硬门槛
+
+### P0-01 JWT 身份链路统一验签并修复当前认证失败
+
+- [x] **P0-01 统一 JWT 身份解析和验签链路**
+  - 状态：2026-10-28 已完成；测试通过，已提交至 `blen-kernel c2f3cd2`、`cubo-starter 5f8fd8e/f114e71`。
+  - 实施结果：
+    - `CurrentUserService` 的默认方法不再从未验签 payload 建立身份；应用自定义 Bean 仍优先生效；
+    - 新增 `JwtCurrentUserService`，使用 HMAC 密钥验签，拒绝无签名、过期、未生效及缺少 `exp` 的令牌；配置 issuer/audience 后严格校验；
+    - 内置 JWT 服务通过 `zeka-stack.rest.jwt.enabled=true` 显式启用，仅启用且未被业务 Bean 替代时要求有效密钥；
+    - Claims 在 builder 阶段填充，修复不可变 Claims 的 `putAll` 异常；
+    - 修复 `AuthorizationUser` 静态占位 token 使用弱密钥导致类初始化失败的问题；占位值仅用于公开接口，不能用于通过认证；
+    - 工具类日志只记录异常类型，内置身份服务不输出令牌或携带令牌内容的异常消息。
+  - 结论：确定成立；原报告“伪造任意 token 都能通过”需要修正。
+  - 问题：
+    - `CurrentUserService` 默认走 `JwtUtils.PlayGround.getUser`，该路径只解码 payload，不验签；
+    - 当前 JJWT 0.12.6 中 `Jwts.claims().build()` 返回不可变 Claims，`putAll` 抛异常后被吞掉，导致正常 token 也可能认证失败；
+    - 注释声称验签和检查有效期，与实现相反；
+    - 错误日志会输出完整 token。
+  - 涉及模块：
+    - `blen-kernel/blen-kernel-auth`
+    - `cubo-starter/cubo-rest-spring-boot/cubo-rest-spring-boot-core/cubo-rest-servlet`
+  - 修复方案：
+    - 建立唯一的可信用户令牌解析入口，签名、算法、有效期、issuer、audience 的校验规则一次定义；
+    - 修复 Claims 构造方式，不得通过不可变对象拼接；
+    - 认证能力启用但缺少必要签名配置时启动失败，不走无验证回退；
+    - 更新注释并移除 token 全文日志，日志只保留安全摘要或 traceId；
+    - 明确无过期时间用户令牌是否可接受，默认应拒绝。
+  - 验收标准：
+    - 新增伪造签名、篡改 payload、过期、错误 issuer/audience、无过期时间 token 的回归测试；
+    - 有效 token 能取得当前用户；
+    - 启用认证但缺少必要配置时应用启动失败；
+    - 日志和测试输出不包含完整 token。
+
+### P0-02 全局参数注入与身份解析一致
+
+- [x] **P0-02 修复全局参数过滤器的默认开启条件和旁路解析**
+  - 状态：2026-10-28 已完成；测试通过，已提交至 `cubo-starter f114e71`。
+  - 实施结果：
+    - 自动配置默认关闭，显式 true 才注册；
+    - 通过构造器接收同一个 `CurrentUserService`，每次过滤请求只调用一次身份解析；
+    - `getParameter`、`getParameterValues`、`getParameterNames`、`getParameterMap` 使用一致的身份参数视图，客户端值不能覆盖可信 userId/tenantId；
+    - 匿名普通参数请求正常传递；无可信身份却读取或提交保留身份参数时抛出授权错误，不引入全局强制鉴权策略。
+  - 结论：确定成立。
+  - 问题：
+    - 属性默认值是关闭，但自动配置条件 `matchIfMissing=true`，未配置时实际开启；
+    - 过滤器直接调用 `JwtUtils.PlayGround.getUser`，绕过使用方自定义的 `CurrentUserService`；
+    - 注入的 userId、tenantId 必须来自已验证身份，不能来自未验签 payload。
+  - 涉及模块：
+    - `cubo-starter/cubo-rest-spring-boot/cubo-rest-spring-boot-core/cubo-rest-servlet`
+    - `cubo-starter/cubo-rest-spring-boot/cubo-rest-spring-boot-autoconfigure`
+  - 修复方案：
+    - 条件默认值与属性默认值保持一致，默认关闭；
+    - 过滤器复用同一个可信身份解析入口；
+    - 认证失败时不注入身份参数，返回明确授权错误。
+  - 验收标准：
+    - `ApplicationContextRunner` 覆盖未配置、显式 true、显式 false、自定义 `CurrentUserService` 四种场景；
+    - 伪造 token 不能注入任意 userId/tenantId；
+    - 有效 token 的注入值与 `@TokenRequired` 认证结果一致。
+
+### P0-03 HTTP 客户端默认启用证书与主机名校验
+
+- [ ] **P0-03 移除 HTTP 客户端信任任意证书的默认行为**
+  - 状态：暂缓。2026-10-28 用户明确候选清单第 4 项先不处理，本轮未修改 HTTP 客户端。
+  - 结论：确定成立。
+  - 问题：默认 GET/POST 路径使用 TrustAll 策略和 NoopHostnameVerifier，存在中间人攻击风险；连接池每次请求新建并销毁，容量上限不是实际连接数。
+  - 涉及模块：
+    - `blen-kernel/blen-kernel-common`
+  - 修复方案：
+    - 默认使用 JVM/CACerts 证书校验和主机名校验；
+    - 连接池按客户端配置复用；
+    - 信任任意证书只能作为显式测试选项，不随生产工具包默认暴露。
+  - 验收标准：
+    - 有效证书 HTTPS 请求成功；
+    - 自签、过期、域名不匹配证书均失败；
+    - 显式 insecure 选项必须命名清晰且默认关闭；
+    - 增加连接池复用或资源释放测试。
+
+### P0-04 删除可用默认密钥并安排历史数据迁移
+
+- [ ] **P0-04 清理固定默认密钥、口令和可用数据库凭据**
+  - 结论：确定成立；原报告将 Jasypt 常量归属写成 cubo-starter 需要修正，该常量当前在 blen-kernel-common。
+  - 问题：
+    - Jasypt 主密码存在固定默认值；
+    - MyBatis 敏感字段 AES key 存在源码默认值；
+    - Druid 监控台存在固定账号口令；
+    - 生成器主资源包含 root 账号和明文密码。
+  - 涉及模块：
+    - `blen-kernel/blen-kernel-common`
+    - `cubo-starter/cubo-mybatis-spring-boot`
+    - `blen-kernel/blen-kernel-generator`
+  - 修复方案：
+    - 启用相关功能时要求外部提供密钥或凭据，缺失即启动失败；
+    - 未启用监控台、字段加密等功能的应用不被无关配置阻断；
+    - 生成器改为模板或显式输入，不带可连接凭据；
+    - 对已公开默认值输出轮换和迁移指引。
+  - 验收标准：
+    - 未配置必要密钥时对应功能启动失败，错误信息说明配置名；
+    - 已配置密钥时功能可用；
+    - 新增扫描测试防止源码主资源重新引入可用口令；
+    - 提供旧字段密文的解密迁移方案和回滚方案。
+
+### P0-05 修复密码摘要与敏感字段加密安全边界
+
+- [ ] **P0-05 替换弱密码摘要并设计密文格式迁移**
+  - 结论：确定成立；自定义盐不等于默认盐时现有 matches 无法通过，原报告需限定条件。
+  - 问题：
+    - 密码使用 MD5 加固定盐；
+    - 自定义盐 encode 的结果没有对应 matches 逻辑；
+    - AES 使用固定 IV 和 CBC，没有消息认证。
+  - 涉及模块：
+    - `blen-kernel/blen-kernel-auth`
+    - `blen-kernel/blen-kernel-common`
+  - 修复方案：
+    - 新口令使用 BCrypt、Argon2 或 Spring Security Crypto 的适配实现；
+    - 旧口令仅支持一次性验证后迁移或明确兼容窗口；
+    - 通用敏感数据加密引入带版本号、随机 IV 和认证的格式；
+    - 确认哪些业务字段需要等值查询，再单独设计确定性加密或盲索引，不复用通用加密格式。
+  - 验收标准：
+    - 新旧口令迁移路径有测试；
+    - 篡改密文解密失败且不产生部分明文副作用；
+    - 同一明文两次加密的随机 IV 不同；
+    - 等值查询方案单独说明安全边界并有集成测试。
+
+- [x] **P0-06 敏感字段加密不得原地修改调用方实体**
+  - 状态：2026-10-28 已完成；测试通过，已提交至 `cubo-starter 561d836`。
+  - 实施结果：
+    - 在同步 Executor 执行期间临时转换敏感字段，并在 `finally` 中恢复原值，不把密文遗留给调用方；
+    - 保留原实体对象，因此 MyBatis 生成主键及非敏感审计字段的回填不会因实体替换丢失；
+    - 支持 insert/update、继承字段、参数 Map、集合和数组；同一实体的参数别名按对象身份去重，防止重复加密；
+    - H2 实际读写验证了数据库存储密文、调用返回后实体为明文、查询后解密正确；异常和重复保存路径也通过回归。
+  - 边界：本次保留现有 AES 密文格式，不涉及 P0-05 的密码摘要或加密算法迁移；不支持多个线程同时复用同一个可变实体执行写入。
+  - 结论：确定成立。
+  - 问题：拦截器直接反射修改传入对象，调用方继续使用的对象可能变成密文，重复保存可能再次加密。
+  - 涉及模块：
+    - `cubo-starter/cubo-mybatis-spring-boot/cubo-mybatis-spring-boot-core`
+  - 修复方案：
+    - 使用 MyBatis 类型处理器、参数副本或仅在数据库边界转换；
+    - 保证对象语义在 Service 层保持明文；
+    - 处理 insert、update、null、复用对象和重复保存场景。
+  - 验收标准：
+    - 保存后原实体敏感字段仍为明文；
+    - 数据库收到密文；
+    - 同一实体连续两次保存不产生双重加密；
+    - 查询后解密结果正确。
+
+### P0-06 环境判定与生产安全默认值
+
+- [ ] **P0-07 修复环境识别和生产安全默认值**
+  - 结论：确定成立；`prod,mysql` 会导致所有 `@Profile("!prod")` 开发的判断需要修正，Spring Profile 与自定义判断要分开验收。
+  - 问题：
+    - `ZekaEnv.of` 未识别环境时回退 DEV；
+    - 另一配置解析分支可能拒绝多个 profile；
+    - 非生产分支会返回请求头、参数、堆栈；
+    - Actuator 非生产默认暴露 `*`，health 详情默认 always；
+    - 生产默认没有 BlockAttack 全表更新拦截；
+    - CORS 使用允许所有来源且携带凭据的开发配置。
+  - 涉及模块：
+    - `blen-kernel/blen-kernel-common`
+    - `blen-kernel/blen-kernel-web`
+    - `cubo-starter/cubo-endpoint-spring-boot`
+    - `cubo-starter/cubo-mybatis-spring-boot`
+    - `cubo-starter/cubo-rest-spring-boot`
+  - 修复方案：
+    - 引入显式 dev-mode 或安全模式，不用未知环境回退开发模式；
+    - 生产与未知环境默认安全；
+    - 响应永不回显 Authorization、Cookie 等请求头，堆栈仅在显式开发模式返回；
+    - CORS 默认关闭或白名单，不再默认所有来源加凭据；
+    - Actuator 默认最小暴露，health 详情默认授权后显示；
+    - BlockAttack 默认全环境启用，合法批量操作提供受控例外。
+  - 验收标准：
+    - 覆盖 `prod`、`prod,mysql`、`production`、未知环境、默认环境；
+    - 生产与未知环境异常响应不含请求头、Cookie、堆栈；
+    - 默认 CORS 不允许任意来源加凭据；
+    - 默认全表 update/delete 被拦截，白名单或显式配置可解释例外。
+
+### P0-07 内置接口与文档默认最小暴露
+
+### P0-08 字典管理接口访问控制（不作为框架缺陷处理）
+
+- 状态：**不整改；访问控制由业务方、网关或部署层负责。**
+- 结论：需要修正。字典组件提供业务接口本身不是缺陷；框架不应替业务方内置额外鉴权策略，也不应默认关闭业务明确引入的组件能力。
+- 处理说明：
+  - 保留 `P0-08` 编号作为决策记录，避免后续审计重复上报；
+  - 组件文档只需说明这些接口会被注册，以及部署方必须把管理类路由纳入自身访问控制策略；
+  - 本项不计入待修复 checklist。
+
+- [ ] **P0-09 收敛内置信息接口和接口文档默认暴露**
+  - 结论：管理接口确定成立；接口文档生产可达性为待验证。
+  - 问题：
+    - `/request-urls` 暴露应用映射；
+    - `/warmup` 当前仅校验并回显 DTO，风险低于管理写接口，但仍应限制；
+    - 自定义 Knife4j 配置类关闭不等于 Springdoc 端点关闭，默认 SPI 还设置 `knife4j.production=false`。
+  - 涉及模块：
+    - `cubo-starter/cubo-endpoint-spring-boot`
+    - `cubo-starter/cubo-openapi-spring-boot`
+  - 修复方案：
+    - 信息接口默认关闭，开启时绑定授权；
+    - OpenAPI 与 UI 端点只在显式开发或授权模式暴露；
+    - `/warmup` 若无实际预热逻辑，先不默认注册。
+  - 验收标准：
+    - 默认安全模式下 `/request-urls`、`/warmup`、OpenAPI 均不可访问；
+    - 显式开发模式可访问；
+    - 生产开启文档时必须通过授权测试。
+
+### P0-08 雪花 ID 唯一性
+
+- [ ] **P0-10 修复雪花 ID 生成器重复问题**
+  - 状态：部分完成；进程内重复问题已修复并提交至 `blen-kernel c3a9dfa`，保留未勾选以跟踪跨实例验收。
+  - 本轮完成：
+    - 按 workerId/regionId 缓存并复用生成器，默认与显式 API 在同一节点共用序列状态；
+    - 支持 JVM 系统属性 `zeka-stack.snowflake.worker-id`、`zeka-stack.snowflake.data-center-id`，取值范围均为 0 到 31，在默认节点首次初始化时读取；
+    - 显式参数越界会失败；无法推导本机 workerId 时不再随机回退，配置明确节点后不依赖本机地址推导；
+    - 连续 10,000 次和并发 100,000 次生成无重复；默认与显式 API 混合调用通过回归；
+    - 沿用当前 Hutool 的时钟策略：默认小于 2,000ms 的回拨沿用上次时间戳，达到容忍范围则拒绝生成；已用模拟 60 秒回拨验证拒绝行为。
+  - 剩余事项：
+    - 未显式配置时仍保留 IP/主机名取模的兼容逻辑，不能据此宣称跨实例节点唯一；
+    - 尚未引入跨进程节点分配或冲突发现机制，部署方必须为并发实例分配不同的节点组合；
+    - 跨实例冲突发现、进程重启及重启叠加时钟回拨场景尚未验收。本轮不新增外部协调基础设施。
+  - 结论：确定成立，已最小复现：固定节点参数连续 10,000 次调用仅 7 个唯一值。
+  - 问题：
+    - 每次调用新建 `Snowflake`；
+    - workerId 用 IP 字符和取模，容易碰撞；
+    - 两个 builder 重载都受影响。
+  - 涉及模块：
+    - `blen-kernel/blen-kernel-common`
+  - 修复方案：
+    - 按节点标识稳定持有生成器实例；
+    - workerId/dataCenterId 支持显式配置或可靠分配；
+    - 无法保证唯一时启动失败，不用随机数掩盖；
+    - 明确 ID 时钟回拨策略。
+  - 验收标准：
+    - 并发生成测试无重复；
+    - 相同节点重启后仍获得稳定标识或重新申请；
+    - 显式 workerId 冲突可被外部协调机制发现；
+    - 时钟回拨测试行为符合文档。
+
+### P0-09 Messaging 使用前置缺陷
+
+- [x] **P0-11 修复 Kafka 监听容器注册**
+  - 状态：2026-10-28 已完成；测试通过，已提交至 `cubo-starter e5e5b79`。
+  - 实施结果：
+    - 延迟获取名为 `kafkaListenerContainerFactory` 的原生工厂，复用 Spring Boot 或业务提供的 broker、ack、并发、反序列化和错误处理配置；
+    - 在 Kafka 自动配置之后装配；未注册 Kafka 监听器的应用不强制提供工厂，使用时缺工厂给出明确错误；
+    - 移除注册链路中把具体类当成接口的错误 JDK 动态代理，端点直接绑定适配器；
+    - 嵌入式 Kafka 实际完成一次消息消费，并验证容器可启动、停止；自动配置测试验证了工厂复用及 ack/auto-startup 配置。
+  - 边界：本项只验收明确 `type=KAFKA` 的注册链路，未覆盖整个 Messaging 的生产可用性，P0-12、P0-13、P0-14 仍保持待处理。
+  - 结论：确定成立；原报告遗漏该项。
+  - 问题：`registerListenerContainer(endpoint, null, true)` 传入空工厂，Spring Kafka 3.3.8 源码对 factory 非空有断言。
+  - 涉及模块：
+    - `cubo-starter/cubo-messaging-spring-boot/cubo-messaging-spring-boot-core/cubo-messaging-kafka`
+  - 修复方案：
+    - 创建并复用正确的 `KafkaListenerContainerFactory`；
+    - 从统一配置读取并发、ack、重试、反序列化和 broker 配置；
+    - 建立真实容器注册测试。
+  - 验收标准：
+    - 注册监听器不抛出 factory 断言错误；
+    - 使用嵌入式/Testcontainers Kafka 完成一次消费；
+    - 容器生命周期可启动和停止。
+
+- [ ] **P0-12 修复 RocketMQ NameServer 硬编码**
+  - 结论：确定成立；原报告遗漏该项。
+  - 问题：RocketMQ 容器工厂将 NameServer 固定为 `localhost:9876`。
+  - 涉及模块：
+    - `cubo-starter/cubo-messaging-spring-boot/cubo-messaging-spring-boot-core/cubo-messaging-rocketmq`
+  - 修复方案：
+    - 从 `zeka-stack.messaging` 或原生 RocketMQ 配置读取 NameServer；
+    - 缺少必要 broker 配置时启动失败；
+    - 保留消费者组、topic、并发和序列化配置。
+  - 验收标准：
+    - 配置远端 NameServer 后不再出现 `localhost:9876`；
+    - 缺配置时启动失败信息明确；
+    - 使用可用测试环境完成注册和消费验证。
+
+- [ ] **P0-13 消费异常必须交还容器处理**
+  - 结论：确定成立；“消息一定立即丢失”取决于容器 ack 模式，需要运行验证。
+  - 问题：业务异常只输出到 `System.err`，未抛回 Kafka/RocketMQ 监听容器，无法进入统一重试或死信策略。
+  - 涉及模块：
+    - `cubo-starter/cubo-messaging-spring-boot`
+  - 修复方案：
+    - 业务异常按中间件契约抛回；
+    - 使用 SLF4J 输出 topic、groupId、消息键、traceId 和异常；
+    - 明确重试、ack、死信和幂等责任边界；
+    - 未完成前组件文档标注不建议生产使用。
+  - 验收标准：
+    - 抛异常的业务监听器触发容器错误处理；
+    - 重试次数、ack 和死信行为有测试；
+    - 日志可关联 traceId 且不输出敏感 payload。
+
+- [ ] **P0-14 消息上下文按消息隔离**
+  - 结论：确定成立。
+  - 问题：同一个 adapter 的 `MessagingContext` 被所有消息复用，并发时 message 可能互相覆盖。
+  - 涉及模块：
+    - `cubo-starter/cubo-messaging-spring-boot`
+  - 修复方案：每条消息创建独立上下文或传递不可变消息对象，不再通过共享可变字段传递。
+  - 验收标准：并发监听同一方法时每个处理调用只能看到自己的 topic、payload 和元数据。
+
+### P0-10 请求缓存资源边界
+
+- [ ] **P0-15 限制请求体缓存大小并跳过不适合缓存的请求**
+  - 结论：确定成立。
+  - 问题：过滤器直接读取完整输入流并构造字符串，无大小上限，也未跳过 multipart 或大请求。
+  - 涉及模块：
+    - `blen-kernel/blen-kernel-web`
+    - `cubo-starter/cubo-rest-spring-boot`
+  - 修复方案：
+    - 增加可配置最大缓存字节数；
+    - 超限和 multipart 按原请求继续处理；
+    - 避免同时保存字节数组和字符串造成双倍内存；
+    - 保留日志、异常包装和参数注入所需的最小能力。
+  - 验收标准：
+    - 超限 JSON 请求仍可正常处理或按文档拒绝；
+    - 文件上传不进入内存缓存；
+    - 压测或单元测试证明内存占用有上限；
+    - 缓存开关、排除路径和过滤器顺序有测试。
+
+## P1：启动正确性、回归与发布保障
+
+### P1-01 自动配置与错误处理
+
+- [ ] **P1-01 修复 ConfigFileWatcher 条件装配**
+  - 结论：确定成立。
+  - 模块：`blen-kernel/blen-kernel-autoconfigure`。
+  - 方案：缺省提供 runner 时保证依赖存在；使用方已有 runner 时不再创建冲突 Bean。
+  - 验收：覆盖无 runner、已有 runner、自定义 customizer 三种上下文。
+
+- [ ] **P1-02 修复异常处理器参数类型**
+  - 结论：确定成立。
+  - 模块：
+    - `blen-kernel/blen-kernel-web`
+    - `cubo-starter/cubo-rest-spring-boot/cubo-rest-spring-boot-core/cubo-rest-servlet`
+  - 方案：修正 method unsupported、class cast、lock exception 处理方法参数。
+  - 验收：每种异常触发后返回预期 code/message，并保留日志。
+
+- [ ] **P1-03 替换 Boot 3 下的 `javax.servlet` 错误属性键**
+  - 结论：确定成立。
+  - 模块：`cubo-starter/cubo-rest-spring-boot/cubo-rest-spring-boot-core/cubo-rest-servlet`。
+  - 方案：改用 Jakarta Servlet 标准键或 Spring API，同时保留必要错误分发行为。
+  - 验收：404、405、500 和自定义错误页均能取到状态、消息和 URI。
+
+- [ ] **P1-04 修复字典默认缓存和预加载装配**
+  - 结论：确定成立；`preload-cache` 默认 true 与 Bean 条件不一致是复核补充问题。
+  - 模块：`cubo-starter/cubo-dict-spring-boot`。
+  - 方案：未显式配置 cache-type 时按属性默认 memory 装配；preload 默认值与条件一致；自定义缓存优先。
+  - 验收：默认启动成功；memory/none/custom cache 均有上下文测试；preload 开关行为一致。
+
+- [ ] **P1-05 升级 Druid 并验证配置实际生效**
+  - 结论：版本不兼容确定成立；“所有 Druid 配置全部无效”需要修正。
+  - 模块：
+    - `cubo-starter/cubo-boot-dependencies`
+    - `cubo-starter/cubo-mybatis-spring-boot`
+  - 方案：换 Boot 3 starter 或默认 HikariCP；关闭多语句默认值；验证数据源、监控 Servlet、WallFilter 配置路径。
+  - 验收：依赖树确认无 javax Druid 自动配置；数据源创建成功；监控端点默认关闭；多语句默认被拒绝。
+
+- [ ] **P1-06 默认关闭 Bean 覆盖**
+  - 结论：确定成立。
+  - 模块：`cubo-starter/cubo-launcher-spring-boot`。
+  - 方案：移除默认 `allow-bean-definition-overriding=true`，使用方显式选择兼容行为。
+  - 验收：新增同名 Bean 测试默认启动失败；显式开启时可启动并有启动日志。
+
+- [ ] **P1-07 修复网络偏好默认值**
+  - 结论：问题成立；“不可覆盖”需修正。
+  - 模块：`blen-kernel/blen-kernel-common`。
+  - 方案：默认不强制 `192.168`，允许配置 preferred/ignored interfaces；无法可靠判断时输出诊断。
+  - 验收：10.x、172.x、192.168 和多网卡环境均选出正确地址或显式失败。
+
+- [ ] **P1-08 租户填充日志脱敏**
+  - 结论：确定成立。
+  - 模块：`cubo-starter/cubo-mybatis-spring-boot`。
+  - 方案：不再序列化整个实体，只输出表名、主键或必要诊断字段。
+  - 验收：debug 日志无实体字段值；填充行为不变。
+
+### P1-02 注解处理器与 Maven 插件
+
+- [ ] **P1-09 收敛 AutoConfiguration 生成范围**
+  - 结论：扫描范围确定成立；“必然重复注册”证据不足。
+  - 模块：`arco-meta/arco-processor`。
+  - 方案：只登记框架自动配置类型，业务组件由组件扫描处理；保留显式 opt-in 机制。
+  - 验收：compile-testing 覆盖普通 Component、AutoConfiguration、AutoIgnore、FeignClient；生成的 imports 与预期一致。
+
+- [ ] **P1-10 修复 SPI 生成器 `return`/`continue` 问题**
+  - 结论：确定成立。
+  - 模块：`arco-meta/arco-processor`。
+  - 方案：当前 provider 无新增条目时 continue，继续处理后续 provider。
+  - 验收：多个 SPI 接口增量编译时均生成服务文件。
+
+- [ ] **P1-11 修复 Maven 并行构建模块类型串扰**
+  - 结论：问题成立；当前总仓入口为 `-T1`，多个子仓默认 `-T12`，不能概括所有入口。
+  - 模块：`arco-meta/arco-maven-plugin`。
+  - 方案：模块状态写入 `MavenProject` 属性或 mojo 实例状态，不写 JVM 全局 System property。
+  - 验收：`-T1` 和 `-T12` 下混合模块构建结果一致。
+
+- [ ] **P1-12 修复 assembly 时间戳插件缺省行为**
+  - 结论：确定成立；“回退当前时间”会破坏可重复构建，不是首选。
+  - 模块：`arco-meta/arco-maven-plugin`。
+  - 方案：优先读取 `project.build.outputTimestamp` 或提交时间；无法确定时给出配置错误，不注入 null。
+  - 验收：预登记、未登记、重复构建和并行构建均有稳定输出。
+
+- [ ] **P1-13 让依赖治理规则真实生效**
+  - 结论：确定成立。
+  - 模块：
+    - `arco-meta/arco-builder`
+    - `arco-meta/arco-maven-plugin/arco-enforcer-plugin-rule`
+  - 方案：实现有效检查或移除假规则；`dependencyConvergence` 明确 fail 或 fail-ignore 策略。
+  - 验收：构造冲突依赖样例时构建按配置失败或记录豁免。
+
+### P1-03 包名、SPI 与配置默认值
+
+- [ ] **P1-14 消除业务包名对 `dev.dong4j.zeka` 的隐式依赖**
+  - 结论：问题成立；“所有启动方式都找不到”需修正，存在显式 source/`--start.class` 路径。
+  - 模块：
+    - `cubo-starter/cubo-launcher-spring-boot`
+    - `cubo-starter/cubo-rest-spring-boot`
+  - 方案：默认从启动类所在包推导；统一返回包装按类型和注解判断，不依赖包名字符串。
+  - 验收：非 `dev.dong4j.zeka` 包名的示例可启动、返回包装和异常处理均生效。
+
+- [ ] **P1-15 修复 SPI 内置资源旧包名**
+  - 结论：确定成立；“整个 SPI 不可用”需限定为默认内置扩展链路问题。
+  - 模块：`blen-kernel/blen-kernel-spi`。
+  - 方案：修正资源文件名和内容中的接口/实现全限定名；增加加载测试。
+  - 验收：内置 ExtensionFactory、Compiler 可按名称加载；无资源时不误报成功。
+
+### P1-04 测试隔离与 CI
+
+- [ ] **P1-16 先隔离有副作用的测试**
+  - 结论：确定成立；原报告遗漏该 CI 前置风险。
+  - 模块：
+    - `arco-meta/arco-maven-plugin`
+    - `blen-kernel/blen-kernel-generator`
+  - 方案：真实 `.m2` 删除测试改用 `@TempDir`；生成器输出路径和数据库依赖可注入；禁止测试访问用户个人目录。
+  - 验收：无作者目录的干净环境测试通过；测试前后外部目录无变更。
+
+- [ ] **P1-17 恢复测试编译并建立最小 CI**
+  - 结论：仓库内未见 CI 配置；是否存在外部流水线证据不足。`arco-supreme` 默认 skip test，`blen-kernel` 已覆盖为 false。
+  - 模块：六个核心仓库。
+  - 方案：
+    - 修复 `ProcessorUtilsTest` 等测试编译问题；
+    - 从最小模块开始启用 testCompile/test；
+    - 建立可追踪的 CI 配置，平台可与现有企业流水线二选一；
+    - CI 不访问个人 `.m2`、内网服务或作者账号。
+  - 验收：每个 PR/提交能执行最小构建与测试；CI 日志可链接；失败可复现。
+
+- [ ] **P1-18 补自动配置条件测试**
+  - 结论：建议成立。
+  - 模块：`blen-kernel-autoconfigure`、各 cubo starter。
+  - 方案：用 `ApplicationContextRunner` 覆盖默认、显式开启、显式关闭、缺少类路径、自定义 Bean。
+  - 验收：安全相关自动配置 100% 覆盖默认与显式开关；其余组件按风险补齐。
+
+- [ ] **P1-19 补插件和处理器测试**
+  - 结论：建议成立。
+  - 模块：`arco-meta/arco-maven-plugin`、`arco-meta/arco-processor`。
+  - 方案：Maven 插件用 maven-invoker；注解处理器用 compile-testing；至少覆盖增量编译和并行构建。
+  - 验收：样例工程从 clean/incremental/parallel 三种路径构建结果一致。
+
+- [ ] **P1-20 示例工程进入冒烟验证**
+  - 结论：建议成立。
+  - 模块：`cubo-starter-examples`。
+  - 方案：先选一个最小 Servlet + MyBatis 示例，验证启动、接口、关闭；Messaging 待 P0 修复后加入。
+  - 验收：CI 或本地脚本可重复启动、调用健康检查和业务接口并优雅退出。
+
+- [ ] **P1-21 升级 JaCoCo**
+  - 结论：0.8.3 不支持 JDK 17 成立；原文“必须 0.8.12 以上”需修正，0.8.8 已正式支持 Java 17。
+  - 模块：`arco-meta/arco-builder`。
+  - 方案：升级到当前维护版本，并在 CI 中生成核心模块报告。
+  - 验收：JDK 17 下 agent 和 report 正常生成；核心安全模块报告可查看。
+
+### P1-05 版本、依赖与发布
+
+- [ ] **P1-22 建立不可变版本与发布流程**
+  - 结论：当前本地仓库无 tag，主版本为 3.0.0-SNAPSHOT；“必须发布 Maven Central 才能生产”需要修正，企业私服同样可以满足可追溯要求。
+  - 模块：六个核心仓库。
+  - 方案：打第一个稳定版本、tag、变更记录；制品发布到 Central 或可信私服；禁止发布可变版本。
+  - 验收：使用方可通过一个 BOM/parent 引起完整版本矩阵；任一制品可追溯到 commit 和构建号；可回退上一版本。
+
+- [ ] **P1-23 校准 Spring Boot / Spring Cloud / Alibaba 版本矩阵**
+  - 结论：版本风险确定成立；“导入即失败”待验证。
+  - 模块：`arco-meta/arco-builder`。
+  - 方案：选择经过验证的配套矩阵，或拆分 Cloud/Alibaba BOM；补充依赖树检查。
+  - 验收：最小 Web、DataSource、Nacos、RocketMQ 示例在同一版本矩阵下启动成功。
+
+- [ ] **P1-24 清理未使用版本属性**
+  - 结论：在六个核心仓库内未发现 8 个属性引用；外部业务父 POM 可能继承，不能直接删除。
+  - 模块：`arco-meta/arco-builder`。
+  - 方案：保留有公共契约意义的属性，其余移除或标注 deprecated。
+  - 验收：依赖树无意外变化；外部示例继承检查通过。
+
+- [ ] **P1-25 建立依赖漏洞扫描**
+  - 结论：建议成立；本次未生成完整 CVE 清单。
+  - 模块：六个核心仓库。
+  - 方案：接入 OWASP dependency-check、Dependabot 或企业扫描；明确误报豁免流程。
+  - 验收：CI 生成报告；新增高危漏洞阻断或按策略豁免。
+
+- [ ] **P1-26 建立发布前许可证清点**
+  - 结论：38 个 processor 文件带 LGPL-3.0 头而仓库声明 MIT，冲突确定存在。
+  - 模块：`arco-meta/arco-processor`、`arco-meta/arco-maven-plugin`、`blen-kernel`。
+  - 方案：逐文件确认来源、授权和修改；输出来源、许可证、NOTICE 和分发边界。
+  - 验收：对外发布物包含完整 LICENSE/NOTICE；法务可依据清单判断可分发性。
+
+### P1-06 运行与部署验证
+
+- [ ] **P1-27 验证并修复部署链路优雅停机**
+  - 结论：Spring Boot 3.5.4 Web 服务默认 graceful；“默认未开启”需修正；发布插件 5 秒后 `kill -9` 是复核补充风险。
+  - 模块：`arco-meta/arco-maven-plugin/arco-publish-maven-plugin`。
+  - 方案：发布脚本等待健康拒绝流量和 in-flight 完成；禁止常规路径 `kill -9`；超时策略可配置并记录。
+  - 验收：SIGTERM 后 readiness 拒绝流量，在途请求完成；MQ 消费按停止顺序退出；无请求丢失。
+
+- [ ] **P1-28 Log4j2 影子类迁移**
+  - 结论：确定成立。
+  - 模块：`cubo-starter/cubo-logsystem-spring-boot/cubo-logsystem-spring-boot-core/cubo-logsystem-log4j2`。
+  - 方案：记录三个同名类解决的问题，改用官方插件或受支持扩展点；删除不再需要的覆盖类。
+  - 验收：升级依赖版本后异步日志、Pattern 定制和关闭行为测试通过。
+
+- [ ] **P1-29 record 日志未配置存储时不得报成功**
+  - 结论：确定成立。
+  - 模块：`cubo-starter/cubo-logsystem-spring-boot/cubo-logsystem-spring-boot-core/cubo-logsystem-record`。
+  - 方案：缺省实现返回明确 unsupported/no-op 状态；必要场景启动警告或失败。
+  - 验收：无存储实现时不提示保存成功；配置真实存储后保存结果可验证。
+
+### P1-07 构建可移植性
+
+- [ ] **P1-30 替换 Maven Wrapper 个人下载源**
+  - 结论：确定成立。
+  - 模块：根目录与六个子仓 `.mvn/wrapper/maven-wrapper.properties`。
+  - 方案：使用 Apache 官方或可配置镜像，增加校验和。
+  - 验收：清空 Maven 缓存后可下载、校验并构建。
+
+- [ ] **P1-31 替换失效 Node/npm 源**
+  - 结论：访问 `npm.taobao.org` 失败；Node 二进制源与 npm 包源需要分别处理。
+  - 模块：`arco-meta/arco-maven-plugin/arco-publish-maven-plugin`。
+  - 方案：Node dist 使用 npmmirror 或官方可配置源；npm registry 独立配置。
+  - 验收：干净环境完成前端构建，所有下载 URL 可配置。
+
+- [ ] **P1-32 静态检查扫描全部业务源码**
+  - 结论：确定成立。
+  - 模块：`arco-meta/arco-builder`。
+  - 方案：Checkstyle/PMD include 不绑定 `dev/dong4j` 包名；生成代码和第三方源码显式排除。
+  - 验收：非 Zeka 包名示例触发规则；生成代码不产生噪声。
+
+## P2：可运维、文档与可维护性
+
+### P2-01 可观测性
+
+- [ ] **P2-01 引入标准 tracing 上下文**
+  - 结论：tracer 空模块确定成立；完整跨服务追踪未实现基本成立。
+  - 模块：`blen-kernel/blen-kernel-tracer`、`blen-kernel-common`、`cubo-starter`。
+  - 方案：评估 Micrometer Tracing / OpenTelemetry；返回体和异常从当前 span 取 traceId；文档明确不自行实现完整 tracing。
+  - 验收：HTTP 入口、HTTP 客户端、MQ、线程池传递测试通过；无 tracing 实现时 traceId 行为可预期。
+
+- [ ] **P2-02 提供结构化日志配置**
+  - 结论：建议成立，不强制所有本地开发使用 JSON。
+  - 模块：`cubo-starter/cubo-logsystem-spring-boot`。
+  - 方案：提供可选 JSON/JsonTemplateLayout 配置，包含 traceId、服务名、实例和级别。
+  - 验收：本地 pattern 与生产 JSON 均可启动；日志样例可被 Loki/ELK 解析。
+
+- [ ] **P2-03 清理运行期 stdout/stderr**
+  - 结论：建议需限范围。
+  - 模块：`blen-kernel`、`cubo-starter`。
+  - 方案：服务运行期统一 SLF4J；CLI、构建器和启动提示保留标准输出。
+  - 验收：示例服务运行日志无散落 `System.out`/`System.err`；启动和错误日志可配置级别。
+
+- [ ] **P2-04 验证 liveness/readiness 与容器停机**
+  - 结论：Spring Boot 已有探针组；需验证部署配置和流量摘除。
+  - 模块：`cubo-starter/cubo-endpoint-spring-boot`、部署脚本。
+  - 方案：文档给出 K8s 探针配置；发布流程先摘流再停机。
+  - 验收：滚动发布和异常实例场景下流量不进入未就绪实例。
+
+- [ ] **P2-05 明确 `/warmup` 是否保留**
+  - 结论：当前接口只回显 DTO，未形成真实预热机制。
+  - 模块：`cubo-starter/cubo-endpoint-spring-boot`。
+  - 方案：要么实现与就绪联动的预热，要么移除默认端点。
+  - 验收：文档描述与实际行为一致；保留时预热前 readiness 不接流量。
+
+### P2-02 配置与文档
+
+- [ ] **P2-06 提升配置元数据覆盖率**
+  - 结论：处理器和部分 metadata 已存在；“完全没有配置元数据”需要修正。
+  - 模块：各 starter autoconfigure 模块。
+  - 方案：建立 metadata 覆盖检查；补默认值、描述、废弃信息和安全影响。
+  - 验收：所有公开 `zeka-stack.*` 属性在 IDE 提示和配置清单中出现；文档与源码默认值一致。
+
+- [ ] **P2-07 建立组件能力与成熟度矩阵**
+  - 结论：顶层文档存在超出实现承诺的问题；“约一半未完成”证据不足。
+  - 模块：六个核心仓库文档。
+  - 方案：每个模块标记 implemented / partial / planned / incubating / deprecated，并列出依赖、测试和安全边界。
+  - 验收：顶层 README、DESIGN、模块 README、Skill 和站点对同一能力状态一致。
+
+- [ ] **P2-08 修正 core 不依赖 Spring Boot 的设计表述**
+  - 结论：当前实现不符合该设计。
+  - 模块：`cubo-starter/DESIGN.md` 与各 core 模块。
+  - 方案：短期改文档；如要解耦，另立架构任务。
+  - 验收：文档描述与依赖树一致；不再宣称未实现的独立使用能力。
+
+- [ ] **P2-09 统一文档中的规划与已实现能力**
+  - 结论：事务消息、可靠投递、多数据源、日志持久化等表述需区分现状。
+  - 模块：顶层 README、模块 README、SKILL.md、站点。
+  - 方案：未实现项标“规划中”或删除；已实现项指向示例和测试。
+  - 验收：文档审查清单通过；Skill 不生成未实现 API。
+
+### P2-03 工程可维护性
+
+- [ ] **P2-10 缓解静态全局上下文**
+  - 结论：`SpringContext`、`ConfigKit` 共享可变引用成立；`SecurityContextHolder` 默认 ThreadLocal，不能混为一谈；AOT 阻断待验证。
+  - 模块：`blen-kernel-common`、`blen-kernel-auth`。
+  - 方案：新 API 依赖注入；静态门面只读并标记兼容；父子容器测试先落地。
+  - 验收：同一 JVM 多上下文测试互不覆盖；AOT 分析报告无新增阻断。
+
+- [ ] **P2-11 梳理 common 依赖面**
+  - 结论：依赖过重成立；拆分方案是架构决策。
+  - 模块：`blen-kernel/blen-kernel-common`。
+  - 方案：先输出依赖树和使用矩阵，再拆 thin core 与可选工具包。
+  - 验收：核心返回体/异常/上下文不强制携带多套 JSON、HTTP、反射工具。
+
+- [ ] **P2-12 合并或隔离同名工具类**
+  - 结论：util/utils 口径下找到 6 组，不是原文 7 组；同名不等于重复。
+  - 模块：`blen-kernel`。
+  - 方案：逐组比较职责和兼容性，保留公共实现或明确模块私有。
+  - 验收：公共 API 文档和依赖边界清晰；无隐性行为差异。
+
+- [ ] **P2-13 去个人化默认路径与地址**
+  - 结论：问题存在，但部分值已有覆盖机制，不能统称不可配置。
+  - 模块：`arco-meta/arco-maven-plugin`、`blen-kernel-common`。
+  - 方案：私有地址、部署目录、旧 JDK、wiki/APM 默认值改为外部配置或文档示例。
+  - 验收：干净环境无内网 DNS、私有镜像和作者目录也能完成核心构建。
+
+- [ ] **P2-14 验证自定义基础镜像构建**
+  - 结论：基础镜像依赖自定义名成立；仓库提供基于 Eclipse Temurin 的构建文件，“无来源”需修正。
+  - 模块：`arco-meta/arco-maven-plugin/arco-container-maven-plugin`。
+  - 方案：提供从官方基础镜像构建的入口和校验，或直接使用官方镜像。
+  - 验收：干净机器可重建基础镜像并运行示例。
+
+- [ ] **P2-15 移除提交内 macOS arm64 二进制**
+  - 结论：`create`、`creates` 为 Mach-O arm64。
+  - 模块：`cubo-starter`。
+  - 方案：提供源码构建、多平台发布或删除；如保留二进制必须带来源和 checksum。
+  - 验收：非 arm64 macOS/Linux 环境可获得可用 CLI；构建可追溯。
+
+- [ ] **P2-16 SSH 发布凭据与 sudo 审计**
+  - 结论：代码使用密码与 sudo 成立；“必然进入 shell 历史或 CI 日志”取决于调用方式。
+  - 模块：`arco-meta/arco-maven-plugin/arco-publish-maven-plugin`。
+  - 方案：支持密钥/agent、最小 sudo 白名单、命令审计和日志脱敏；长期可交给外部 CI/CD。
+  - 验收：发布过程不打印凭据；远端授权最小化；审计记录完整。
+
+## P3：架构与产品取舍
+
+这些条目不应在缺少使用方盘点和迁移策略时直接实施。
+
+- [ ] **P3-01 决定 messaging 统一封装是否继续维护**
+  - 结论：架构取舍；原生注解是可选替代方案，不是唯一修复。
+  - 模块：`cubo-starter/cubo-messaging-spring-boot`。
+  - 方案：比较统一 API、配置收敛、重试/死信、事务消息和原生特性；保留则补齐 P0，不保留则提供迁移窗口。
+  - 验收：输出 ADR、使用方清单、兼容策略和迁移示例。
+
+- [ ] **P3-02 决定 tracer、notify、extend、openapi-dubbo 的归属**
+  - 结论：tracer/openapi-dubbo 空壳确定；notify 不是只有接口；extend 有实现但未参与构建。
+  - 模块：`blen-kernel`、`cubo-starter`。
+  - 方案：按保留、修复、incubator、deprecated 四类处理；兼容 POM 不再声明未实现能力。
+  - 验收：发布物和文档不再暗示未具备能力；已有使用方有迁移说明。
+
+- [ ] **P3-03 决定 SPI 模块长期方向**
+  - 结论：默认资源缺陷确定；是否删除取决于使用方。
+  - 模块：`blen-kernel/blen-kernel-spi`。
+  - 方案：保留则修复资源和测试；不保留则提供 Spring/Java SPI 迁移。
+  - 验收：ADR 记录决策；默认示例和迁移测试通过。
+
+- [ ] **P3-04 决定 reactive 支持范围**
+  - 结论：现有错误处理实现存在；统一成功包装能力不足，“直接删除”需修正。
+  - 模块：`cubo-starter/cubo-rest-spring-boot/cubo-rest-spring-boot-core/cubo-rest-reactive`。
+  - 方案：补齐统一响应/异常/文档/测试，或标记 partial 并建议 Servlet。
+  - 验收：能力矩阵和 WebFlux 冒烟测试一致。
+
+- [ ] **P3-05 决定 common 拆分节奏**
+  - 结论：依赖面问题成立；拆分影响公共 API。
+  - 模块：`blen-kernel`。
+  - 方案：按 thin core、auth、web、tool、test 分阶段拆分，保留兼容窗口。
+  - 验收：业务示例依赖面减少且升级指南可执行。
+
+- [ ] **P3-06 决定自研 boot loader 去留**
+  - 结论：自维护 loader 成本成立；具体分叉版本和兼容缺口需再比对。
+  - 模块：`arco-meta/arco-maven-plugin/arco-boot-loader`。
+  - 方案：验证 patch/plugin/thin 打包需求；可行则回归官方 loader，不可行则建立升级跟踪分支。
+  - 验收：打包形态、启动、补丁目录和插件目录测试通过。
+
+- [ ] **P3-07 决定 SSH 发布插件是否保留主线**
+  - 结论：架构取舍；可选工具可保留，但不应作为生产唯一部署路径。
+  - 模块：`arco-meta/arco-maven-plugin/arco-publish-maven-plugin`。
+  - 方案：支持外部 CI/CD 为主，插件保留为内部工具或移出主线。
+  - 验收：发布路径有支持边界、安全审计和替代方案。
+
+- [ ] **P3-08 决定 Go CLI 与 Maven archetype 关系**
+  - 结论：macOS 二进制问题成立；“必须换 archetype”不成立。
+  - 模块：`cubo-starter`、`supports`。
+  - 方案：源码构建 CLI、多平台发布或 archetype 替代，三者可组合。
+  - 验收：至少一条可复现生成路径在干净环境可用。
+
+## 复核校准记录
+
+以下结论用于防止把原报告的误判带入后续实施：
+
+1. `prod,mysql` 下 Spring `@Profile("!prod")` 为 false；自定义 `ConfigKit` 判断不能与 Spring Profile 混用。
+2. Spring Boot 3.5.4 的嵌入式 Web 服务已默认 graceful shutdown，不能重复实现一个“开启”配置；应验证信号、超时和部署脚本。
+3. Maven Central 当前目录只查到 `dev.dong4j:arco-supreme:0.0.1`，但生产可用不强制 Central，可信私服同样可满足版本可追溯。
+4. Makeself 脚本声明生成的自解压归档内容许可证独立，不能直接推导所有 `.run` 业务产物自动变成 GPL。
+5. 配置元数据处理器和部分构建产物已存在，后续任务是补覆盖率和一致性，不是从零接入。
+6. AutoFactoriesProcessor 双入口不必然导致 Spring 重复注册；需要用上下文测试验证具体边界。
+7. 静态全局状态是否阻断 AOT/Native 需要实际 AOT 分析，不能仅凭 static 关键字下结论。
+8. 测试断言统计口径为 `*Test.java` 文本扫描；它只能说明断言覆盖弱，不能等同于测试质量或行覆盖率结论。
+
+## 首批实施的验证与接入说明
+
+### 回归测试结果
+
+2026-10-28 使用项目 `.tool-versions` 指定的 Temurin 17.0.17+10 和根目录 Maven Wrapper 完成定向验证，合计 **36 个测试，0 失败、0 错误、0 跳过**。绑定在该 Maven 生命周期中的 Checkstyle、PMD、Enforcer 检查通过。
+
+| 测试类 | 数量 | 主要验证点 |
+| --- | ---: | --- |
+| `SnowflakeBuilderRegressionTest` | 4 | 连续/并发唯一、重载共享序列、越界节点、时钟回拨 |
+| `JwtClaimsRegressionTest` | 2 | 不可变 Claims 构造、用户模型和非认证占位值 |
+| `JwtCurrentUserServiceRegressionTest` | 11 | 有效用户格式、签名/payload/算法、时间、issuer/audience、缺配置、日志脱敏 |
+| `GlobalParameterFilterRegressionTest` | 4 | 自定义服务、四种参数入口、伪造身份拦截、与认证拦截器一致 |
+| `ServletIdentityConfigurationRegressionTest` | 6 | 默认/true/false 开关、缺密钥启动失败、自定义服务优先、有效配置启动 |
+| `SensitiveFieldEncryptionRegressionTest` | 4 | 主键回填、异常恢复、别名/批量/null、H2 密文写入与查询解密 |
+| `KafkaContainerRegistrationRegressionTest` | 2 | 缺工厂错误、嵌入式 broker 消费、真实容器启停 |
+| `KafkaFactoryWiringRegressionTest` | 3 | Boot 工厂、业务工厂、未使用 Kafka 时无须配置工厂 |
+
+可在仓库根目录重现本次验证：
+
+```bash
+JAVA_HOME="$(asdf where java)" ./mvnw \
+  -Pproduction-readiness-regression \
+  -pl cubo-starter/cubo-rest-spring-boot/cubo-rest-spring-boot-autoconfigure,cubo-starter/cubo-mybatis-spring-boot/cubo-mybatis-spring-boot-core,cubo-starter/cubo-messaging-spring-boot/cubo-messaging-spring-boot-autoconfigure \
+  -am test \
+  -Dmaven.test.skip=false \
+  -Dtest='*RegressionTest' \
+  -Dsurefire.failIfNoSpecifiedTests=false \
+  -DskipTests=false \
+  -Dmaven.test.failure.ignore=false \
+  -Djacoco.skip=true
+```
+
+验证限制及测试配置：
+
+- 这是一轮定向回归，不是全仓全量测试或生产环境验收。测试报告在各目标模块的 `target/surefire-reports/TEST-*RegressionTest.xml`，本机本次运行日志为 `/tmp/zeka-remediation-final-tests.log`。
+- REST 历史示例测试引用不存在的 `UserType.SA`；MyBatis 历史示例测试存在 MapStruct 枚举映射和旧 `io.swagger.annotations.ApiModel` 缺口。本轮未修复这些无关测试。
+- `cubo-starter` 新增显式 `production-readiness-regression` profile，仅编译 `*RegressionTest.java` 以隔离上述历史编译问题；不改变默认构建编译全部测试的行为。该 profile 与命令中的 `-Dtest` 配合使用。
+- 显式使用 `maven.test.failure.ignore=false`，防止继承的忽略测试失败设置掩盖失败；当前父配置使用 JaCoCo 0.8.3，与 JDK 17 的覆盖率插桩不兼容，本轮关闭覆盖率代理，未生成覆盖率结论。
+- Scala 依赖仅为嵌入式 Kafka 测试补充，H2 仅用于 JDBC 回归，均为 test scope。本轮没有连接外部数据库或外部 MQ。
+
+### 使用方接入变化
+
+- **业务自定义身份服务**：继续提供 `CurrentUserService` Bean，网关或业务鉴权策略由使用方控制；不要求再配置内置 JWT 密钥。
+- **内置 JWT 验证**：配置 `zeka-stack.rest.jwt.enabled=true` 和 `zeka-stack.rest.jwt.signing-key`。密钥为 UTF-8 HMAC 密钥，至少 32 字节，无默认值；`issuer`、`audience` 按业务信任边界配置，配置后强制匹配；用户令牌必须有 `exp`。本轮验证器在创建 Bean 时读取配置，密钥变更需要重建服务/重启应用。
+- **全局参数注入**：只有 `zeka-stack.rest.enable-global-parameter-filter=true` 才注册过滤器；原来依赖未配置时隐式开启的应用需要显式开启。
+- **手动构造 Kafka 注册组件**：`KafkaContainerFactoryProxy` 和 `MessagingRegistrationHandler` 的构造器新增原生工厂 Supplier 参数；使用自动配置的应用无需手动调整，直接构造这些类的代码需传入工厂提供者。
+- **雪花 ID**：多实例部署应显式传入节点组合，或用 JVM `-Dzeka-stack.snowflake.worker-id=...`、`-Dzeka-stack.snowflake.data-center-id=...` 配置默认节点；唯一分配与冲突发现仍需后续验收。
+
+## 处理记录
+
+| 日期 | 条目 | 处理人 | 提交 / PR | 验证证据 | 备注 |
+| --- | --- | --- | --- | --- | --- |
+| 2026-10-28 | P0-01 | Codex | `blen-kernel c2f3cd2`；`cubo-starter 5f8fd8e, f114e71` | `JwtClaimsRegressionTest` 2/2；`JwtCurrentUserServiceRegressionTest` 11/11；Servlet 启动测试 | 已完成；保留业务自定义身份服务优先级 |
+| 2026-10-28 | P0-02 | Codex | `cubo-starter f114e71` | `GlobalParameterFilterRegressionTest` 4/4；`ServletIdentityConfigurationRegressionTest` 6/6 | 已完成；默认关闭且四种参数入口一致 |
+| 2026-10-28 | P0-06 | Codex | `cubo-starter 561d836` | `SensitiveFieldEncryptionRegressionTest` 4/4，含 H2 实际读写 | 已完成；保留现有加密格式 |
+| 2026-10-28 | P0-10 | Codex | `blen-kernel c3a9dfa` | `SnowflakeBuilderRegressionTest` 4/4 | 部分完成；跨实例节点协调、冲突发现和重启验证待完成 |
+| 2026-10-28 | P0-11 | Codex | `cubo-starter e5e5b79` | Kafka 注册 2/2；工厂装配 3/3；嵌入式 Kafka 消费和启停成功 | 已完成；不代表其他 MQ 缺陷已修复 |
+| 2026-10-28 | 回归测试构建 | Codex | `cubo-starter 222e3ac` | 首批整改定向回归 36/36 | 显式 profile 用于隔离历史示例测试编译缺口 |
+| 2026-10-28 | P0-03 | dong4j | 不适用 | 用户明确候选清单第 4 项暂缓 | 未修改 HTTP 证书及连接池相关实现 |
