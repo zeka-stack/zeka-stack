@@ -18,7 +18,7 @@
 
 ## 当前处理进度
 
-2026-10-28 首批实施完成。顶层整改项共 70 项：已完成 4 项，部分完成 1 项，暂缓 1 项，其余 64 项待处理。`P0-08` 为不整改决策，不计入这 70 项。
+2026-10-28 第二批实施与定向回归完成。顶层整改项共 70 项：已完成 6 项，部分完成 2 项，暂缓 1 项，其余 61 项待处理。`P0-08` 为不整改决策，不计入这 70 项。
 
 | 条目 | 状态 | 本轮结果 / 剩余事项 |
 | --- | --- | --- |
@@ -27,6 +27,9 @@
 | P0-06 敏感字段加密 | 已完成 | SQL 执行后恢复实体，成功、异常、重复保存及 JDBC 读写通过回归 |
 | P0-10 雪花 ID | 部分完成 | 进程内重复已修复；跨实例节点分配、冲突发现及重启验收待完成 |
 | P0-11 Kafka 容器注册 | 已完成 | 复用原生工厂，嵌入式 Kafka 消费与容器启停通过回归 |
+| P0-12 RocketMQ 配置与生命周期 | 已完成 | 读取原生 NameServer 配置，真实 broker 消费、启动失败释放和 Spring 关闭后 consumer 状态通过回归 |
+| P0-13 消费异常 | 部分完成 | 异常传播、Kafka 重试/死信/offset 已验收；traceId、消息键日志关联尚未验收 |
+| P0-14 消息上下文隔离 | 已完成 | 并发交错下业务方法及错误回调持有各自消息上下文，注册上下文不再保存消息 |
 | P0-03 HTTP 证书校验 | 暂缓 | 用户明确本轮不处理；候选清单第 4 项指本项，与 P0-04 无关 |
 
 ## 复核基线
@@ -292,7 +295,7 @@
     - 在 Kafka 自动配置之后装配；未注册 Kafka 监听器的应用不强制提供工厂，使用时缺工厂给出明确错误；
     - 移除注册链路中把具体类当成接口的错误 JDK 动态代理，端点直接绑定适配器；
     - 嵌入式 Kafka 实际完成一次消息消费，并验证容器可启动、停止；自动配置测试验证了工厂复用及 ack/auto-startup 配置。
-  - 边界：本项只验收明确 `type=KAFKA` 的注册链路，未覆盖整个 Messaging 的生产可用性，P0-12、P0-13、P0-14 仍保持待处理。
+  - 边界：本项只验收明确 `type=KAFKA` 的注册链路；RocketMQ 配置、异常传播和并发上下文的后续实施状态分别见 P0-12、P0-13、P0-14，不能据此宣称整个 Messaging 已达到生产可用。
   - 结论：确定成立；原报告遗漏该项。
   - 问题：`registerListenerContainer(endpoint, null, true)` 传入空工厂，Spring Kafka 3.3.8 源码对 factory 非空有断言。
   - 涉及模块：
@@ -306,7 +309,16 @@
     - 使用嵌入式/Testcontainers Kafka 完成一次消费；
     - 容器生命周期可启动和停止。
 
-- [ ] **P0-12 修复 RocketMQ NameServer 硬编码**
+- [x] **P0-12 修复 RocketMQ NameServer 硬编码**
+  - 状态：2026-10-28 已完成；提交至 `cubo-starter 1b80371`。
+  - 实施结果：
+    - 从原生 `rocketmq.name-server` 读取并解析地址；仅在实际注册 RocketMQ 监听器时校验，缺失或空白配置给出明确错误；
+    - 保留 topic、消费者组和原生注解默认配置，补齐 `RocketMQMessageListener`、消息转换器、ApplicationContext 和 `afterPropertiesSet()`；优先使用上下文提供的 `RocketMQMessageConverter`，不存在时使用原生默认转换器；
+    - 注册表实现 `DisposableBean`；启动失败时移除并销毁容器，上下文关闭时释放 consumer；
+    - `rocketmq-client` 和 `rocketmq-acl` 固定为当前 `rocketmq-spring-boot 2.2.3` 上游使用的 `5.0.0`，避免被 BOM 提升到不兼容的 `5.3.1`；
+    - 使用测试专用 `apache/rocketmq:4.9.7` broker，在 `127.0.0.1:31976` 完成注册和真实消费，并断言 Spring 关闭后容器停止、consumer 状态为 `SHUTDOWN_ALREADY`。
+  - 验证：配置缺失/空白 2/2，注册表生命周期 2/2，真实 broker 消费与关闭 1/1；整批定向回归 48/48。
+  - 边界：真实验证使用本机非默认端口，不等同于远端生产环境验收；未新增统一并发配置、ACL 配置或独立重试策略。
   - 结论：确定成立；原报告遗漏该项。
   - 问题：RocketMQ 容器工厂将 NameServer 固定为 `localhost:9876`。
   - 涉及模块：
@@ -321,6 +333,18 @@
     - 使用可用测试环境完成注册和消费验证。
 
 - [ ] **P0-13 消费异常必须交还容器处理**
+  - 状态：2026-10-28 部分完成；核心修复提交至 `cubo-starter 129a143`。保留未勾选，直到剩余日志关联验收通过。
+  - 实施结果：
+    - 错误回调正常返回后仍向上抛出原始业务异常；回调自身失败不替换原始异常；
+    - 注册器改用 SLF4J，记录 type、topic、groupId、exceptionType，不主动记录 payload 或业务异常正文；
+    - 嵌入式 Kafka 使用原生 `DefaultErrorHandler` 验证两次重试后第三次成功，以及重试耗尽后进入死信、后续消息继续消费并提交 offset；
+    - 共享处理器在 `KAFKA`、`ROCKETMQ` 类型下均验证了原始异常传播。
+  - 验证：共享处理器异常传播 3/3，Kafka 重试、死信与 offset 2/2；日志字段及敏感信息边界经源码检查，未完成 traceId 日志运行验收。
+  - 责任边界：错误回调只观察失败；Kafka 的 ack、重试及死信使用原生工厂策略，RocketMQ 使用原生容器和 broker 策略，消费幂等由业务方负责。
+  - 剩余验收：
+    - [ ] 消息键、traceId 与失败日志关联；当前 adapter 尚未完整传递这些原生元数据，不能把该项判为已通过。
+    - [ ] 关联日志运行验证不包含敏感 payload；跨线程/跨服务追踪同时受 P2-01 的上下文传递能力约束。
+  - 验证限制：RocketMQ 真实 broker 测试覆盖成功消费和关闭，未验证其重投次数及死信队列；不能用 Kafka 的结果替代 RocketMQ 的策略验收。
   - 结论：确定成立；“消息一定立即丢失”取决于容器 ack 模式，需要运行验证。
   - 问题：业务异常只输出到 `System.err`，未抛回 Kafka/RocketMQ 监听容器，无法进入统一重试或死信策略。
   - 涉及模块：
@@ -335,7 +359,11 @@
     - 重试次数、ack 和死信行为有测试；
     - 日志可关联 traceId 且不输出敏感 payload。
 
-- [ ] **P0-14 消息上下文按消息隔离**
+- [x] **P0-14 消息上下文按消息隔离**
+  - 状态：2026-10-28 已完成；提交至 `cubo-starter 3c8211c`。
+  - 实施结果：注册上下文仅保存中间件类型、topic、groupId，每次处理消息时创建独立 `MessagingContext`，业务方法和错误回调均收到本次上下文。
+  - 验证：用同步屏障固定两条消息的并发交错，覆盖 `KAFKA`、`ROCKETMQ` 两种类型，2/2 通过；检查上下文实例、payload、监听配置及失败回调归属，并确认注册上下文未被写入消息。
+  - 边界：并发测试针对两种 adapter 共用的生产基类；没有据此声称已完成真实 broker 高并发压测或新增原生元数据传递。
   - 结论：确定成立。
   - 问题：同一个 adapter 的 `MessagingContext` 被所有消息复用，并发时 message 可能互相覆盖。
   - 涉及模块：
@@ -757,7 +785,7 @@
 
 ### 回归测试结果
 
-2026-10-28 使用项目 `.tool-versions` 指定的 Temurin 17.0.17+10 和根目录 Maven Wrapper 完成定向验证，合计 **36 个测试，0 失败、0 错误、0 跳过**。绑定在该 Maven 生命周期中的 Checkstyle、PMD、Enforcer 检查通过。
+2026-10-28 使用项目 `.tool-versions` 指定的 Temurin 17.0.17+10 和根目录 Maven Wrapper 完成首批定向验证，合计 **36 个测试，0 失败、0 错误、0 跳过**。测试通过不能替代静态检查结论；本轮核实 PMD 被配置跳过、Enforcer 有依赖收敛警告，不能记为全部质量门禁通过。
 
 | 测试类 | 数量 | 主要验证点 |
 | --- | ---: | --- |
@@ -801,6 +829,55 @@ JAVA_HOME="$(asdf where java)" ./mvnw \
 - **手动构造 Kafka 注册组件**：`KafkaContainerFactoryProxy` 和 `MessagingRegistrationHandler` 的构造器新增原生工厂 Supplier 参数；使用自动配置的应用无需手动调整，直接构造这些类的代码需传入工厂提供者。
 - **雪花 ID**：多实例部署应显式传入节点组合，或用 JVM `-Dzeka-stack.snowflake.worker-id=...`、`-Dzeka-stack.snowflake.data-center-id=...` 配置默认节点；唯一分配与冲突发现仍需后续验收。
 
+## 第二批实施的验证与接入说明
+
+### 回归结果
+
+2026-10-28 使用同一项目 JDK 和根目录 Maven Wrapper 对首批及本批进行联合定向回归，得到 **48 个测试，0 失败、0 错误、0 跳过，BUILD SUCCESS**。其中首批 36 个测试再次通过，本批新增 12 个测试：
+
+| 测试类 | 数量 | 主要验证点 |
+| --- | ---: | --- |
+| `MessagingHandlerFailureRegressionTest` | 3 | 原始业务异常传播，诊断回调失败不覆盖业务异常 |
+| `KafkaFailureRecoveryRegressionTest` | 2 | 原生重试次数、死信消息、后续消费及 offset 提交 |
+| `MessagingContextIsolationRegressionTest` | 2 | 两种 MQ 类型的共享基类并发上下文及失败回调归属 |
+| `RocketMQFactoryWiringRegressionTest` | 2 | 仅注册 RocketMQ 时要求 NameServer，缺失和空白错误明确 |
+| `RocketMQContainerRegistryRegressionTest` | 2 | Spring 关闭销毁容器，启动失败清理资源并移除注册 |
+| `RocketMQContainerLifecycleRegressionTest` | 1 | 配置地址、原生注册与真实消费、Spring 关闭后 consumer 状态 |
+
+真实 RocketMQ 测试使用环境变量显式开启。复现时需先准备可用 NameServer/broker，确保 NameServer 返回的 broker 地址也能从运行 Maven 的主机访问，然后执行：
+
+```bash
+JAVA_HOME="$(asdf where java)" \
+ZEKA_TEST_ROCKETMQ_NAME_SERVER=127.0.0.1:31976 \
+./mvnw \
+  -Pproduction-readiness-regression \
+  -pl blen-kernel/blen-kernel-auth,cubo-starter/cubo-rest-spring-boot/cubo-rest-spring-boot-autoconfigure,cubo-starter/cubo-rest-spring-boot/cubo-rest-spring-boot-core/cubo-rest-servlet,cubo-starter/cubo-mybatis-spring-boot/cubo-mybatis-spring-boot-core,cubo-starter/cubo-messaging-spring-boot/cubo-messaging-spring-boot-autoconfigure \
+  -am test \
+  -Dtest='*RegressionTest' \
+  -Dsurefire.failIfNoSpecifiedTests=false \
+  -Dmaven.test.skip=false \
+  -DskipTests=false \
+  -Dmaven.test.failure.ignore=false \
+  -Djacoco.skip=true
+```
+
+验证证据及限制：
+
+- 本机本次日志：`/tmp/zeka-production-readiness-regression-20261028.log`；各模块保留对应 `target/surefire-reports/TEST-*RegressionTest.xml`。
+- 不设置 `ZEKA_TEST_ROCKETMQ_NAME_SERVER` 时，真实 RocketMQ 测试会被跳过，不能据此报告“0 跳过”或已完成真实消费验证。
+- 本轮只连接测试专用 RocketMQ 容器，未连接生产 MQ 或外部数据库；Kafka 使用嵌入式 broker，数据库读写使用 H2。任务结束后清理测试专用容器。
+- Maven `test` 生命周期构建成功；PMD 日志明确显示跳过；Enforcer 对 `j2objc-annotations` 的 `3.0.0`/`1.3` 依赖收敛问题给出警告，不能称全部静态质量门禁通过。JaCoCo 仍因既有版本与 JDK 17 的兼容性问题关闭。
+- 上次未限定 `-Dtest` 的命令触发了历史全量测试，出现 `BeanUtilsTest`、`AssertionsTest` 等失败/错误，日志最后停在 `HashedWheelTimerTest` 且没有构建完成结果。本轮没有修复这些历史测试，也没有把全量测试视为通过。
+- P0-13 仅对异常传播和 Kafka 恢复链路形成运行证据，消息键/traceId 日志关联仍待验收，因此保持“部分完成”。
+
+### 使用方接入变化
+
+- **RocketMQ 配置**：继续使用原生 `rocketmq.name-server`；未注册 RocketMQ 监听器的应用无需为本组件额外填写此项。当前统一监听器仍要求显式 `type=ROCKETMQ`，不宣称默认 `AUTO` 路径已验收。
+- **消息转换器**：优先使用上下文中的 `RocketMQMessageConverter`，缺失时使用原生默认转换器；本轮没有新增一套统一序列化配置。
+- **手动构造注册组件**：`RocketMQContainerFactoryProxy` 新增 `ApplicationContext` 参数；`MessagingRegistrationHandler` 在上一批 Supplier 参数基础上也新增 `ApplicationContext`。通过自动配置接入的应用由 Spring 注入。
+- **消费异常契约**：`UnifiedMessageResolver.onError` 只用于诊断。正常返回也不能吞掉业务失败；重试/死信行为由原生容器、broker 及业务配置决定，幂等由消费业务实现。
+- **RocketMQ 依赖版本**：本批按现有 `rocketmq-spring-boot 2.2.3` 上游版本对齐 client/ACL `5.0.0`，解决已复现的协议类兼容问题；不等同于完成依赖升级和安全审计。
+
 ## 处理记录
 
 | 日期 | 条目 | 处理人 | 提交 / PR | 验证证据 | 备注 |
@@ -810,5 +887,9 @@ JAVA_HOME="$(asdf where java)" ./mvnw \
 | 2026-10-28 | P0-06 | Codex | `cubo-starter 561d836` | `SensitiveFieldEncryptionRegressionTest` 4/4，含 H2 实际读写 | 已完成；保留现有加密格式 |
 | 2026-10-28 | P0-10 | Codex | `blen-kernel c3a9dfa` | `SnowflakeBuilderRegressionTest` 4/4 | 部分完成；跨实例节点协调、冲突发现和重启验证待完成 |
 | 2026-10-28 | P0-11 | Codex | `cubo-starter e5e5b79` | Kafka 注册 2/2；工厂装配 3/3；嵌入式 Kafka 消费和启停成功 | 已完成；不代表其他 MQ 缺陷已修复 |
+| 2026-10-28 | P0-12 | Codex | `cubo-starter 1b80371` | 配置装配 2/2；注册表生命周期 2/2；真实 RocketMQ 消费和关闭 1/1 | 已完成；client/ACL 与上游 2.2.3 对齐，保留依赖收敛警告记录 |
+| 2026-10-28 | P0-13 | Codex | `cubo-starter 129a143` | 共享处理器 3/3；Kafka 重试、死信与 offset 2/2 | 部分完成；消息键/traceId 日志关联尚未验收 |
+| 2026-10-28 | P0-14 | Codex | `cubo-starter 3c8211c` | 并发上下文隔离 2/2，覆盖 KAFKA/ROCKETMQ 类型 | 已完成；错误回调归属及注册上下文无消息残留均通过 |
+| 2026-10-28 | 第二批联合回归 | Codex | `cubo-starter 1b80371` | 首批与本批合计 48/48，0 失败、0 错误、0 跳过 | PMD 跳过，Enforcer 有告警；不是全仓全量验收 |
 | 2026-10-28 | 回归测试构建 | Codex | `cubo-starter 222e3ac` | 首批整改定向回归 36/36 | 显式 profile 用于隔离历史示例测试编译缺口 |
 | 2026-10-28 | P0-03 | dong4j | 不适用 | 用户明确候选清单第 4 项暂缓 | 未修改 HTTP 证书及连接池相关实现 |
