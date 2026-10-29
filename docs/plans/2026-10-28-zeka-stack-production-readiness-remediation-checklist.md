@@ -1,6 +1,6 @@
 # Zeka Stack 生产可用整改 Checklist
 
-日期：2026-10-28。
+建立日期：2026-10-28。最近更新：2026-10-29。
 
 来源：对《Zeka Stack 生产可用改进建议》及三份附录的二次复核。本清单按复核后的结论整理，不直接照单接收原报告；原文中与当前代码、框架行为或验证证据不一致的地方，已在对应条目中标明。
 
@@ -18,17 +18,17 @@
 
 ## 当前处理进度
 
-2026-10-28 第二批实施与定向回归完成。顶层整改项共 70 项：已完成 6 项，部分完成 2 项，暂缓 1 项，其余 61 项待处理。`P0-08` 为不整改决策，不计入这 70 项。
+2026-10-29 第三批实施与定向回归完成。顶层整改项共 70 项：已完成 7 项，部分完成 1 项，暂缓 1 项，其余 61 项待处理。`P0-08` 为不整改决策，不计入这 70 项。
 
 | 条目 | 状态 | 本轮结果 / 剩余事项 |
 | --- | --- | --- |
 | P0-01 JWT 身份链路 | 已完成 | 内置验签服务、Claims 构造、用户模型初始化和日志脱敏通过回归 |
 | P0-02 全局参数注入 | 已完成 | 默认关闭，共用业务身份服务，所有参数读取入口使用可信身份 |
 | P0-06 敏感字段加密 | 已完成 | SQL 执行后恢复实体，成功、异常、重复保存及 JDBC 读写通过回归 |
-| P0-10 雪花 ID | 部分完成 | 进程内重复已修复；跨实例节点分配、冲突发现及重启验收待完成 |
+| P0-10 雪花 ID | 部分完成 | 强制显式节点配置，跨 JVM 不同节点及正常重启已验收；外部冲突发现、重启叠加时钟回拨仍待完成 |
 | P0-11 Kafka 容器注册 | 已完成 | 复用原生工厂，嵌入式 Kafka 消费与容器启停通过回归 |
 | P0-12 RocketMQ 配置与生命周期 | 已完成 | 读取原生 NameServer 配置，真实 broker 消费、启动失败释放和 Spring 关闭后 consumer 状态通过回归 |
-| P0-13 消费异常 | 部分完成 | 异常传播、Kafka 重试/死信/offset 已验收；traceId、消息键日志关联尚未验收 |
+| P0-13 消费异常 | 已完成 | 消息键/traceId 传递、并发失败摘要脱敏及真实 RocketMQ 重投/死信/offset 已验收 |
 | P0-14 消息上下文隔离 | 已完成 | 并发交错下业务方法及错误回调持有各自消息上下文，注册上下文不再保存消息 |
 | P0-03 HTTP 证书校验 | 暂缓 | 用户明确本轮不处理；候选清单第 4 项指本项，与 P0-04 无关 |
 
@@ -257,17 +257,19 @@
 ### P0-08 雪花 ID 唯一性
 
 - [ ] **P0-10 修复雪花 ID 生成器重复问题**
-  - 状态：部分完成；进程内重复问题已修复并提交至 `blen-kernel c3a9dfa`，保留未勾选以跟踪跨实例验收。
-  - 本轮完成：
+  - 状态：2026-10-29 部分完成；进程内复用提交至 `blen-kernel c3a9dfa`，显式节点配置及跨 JVM 验证提交至 `blen-kernel fdd58fc`。保留未勾选以跟踪剩余跨实例保障。
+  - 已完成：
     - 按 workerId/regionId 缓存并复用生成器，默认与显式 API 在同一节点共用序列状态；
-    - 支持 JVM 系统属性 `zeka-stack.snowflake.worker-id`、`zeka-stack.snowflake.data-center-id`，取值范围均为 0 到 31，在默认节点首次初始化时读取；
-    - 显式参数越界会失败；无法推导本机 workerId 时不再随机回退，配置明确节点后不依赖本机地址推导；
+    - 默认 API 必须同时配置 JVM 系统属性 `zeka-stack.snowflake.worker-id`、`zeka-stack.snowflake.data-center-id`，取值范围均为 0 到 31，在默认节点首次初始化时读取；
+    - 第三批移除 IP/主机名取模逻辑，缺失、空白、非整数或越界配置在首次调用时明确失败；显式参数 API 不依赖默认配置；
     - 连续 10,000 次和并发 100,000 次生成无重复；默认与显式 API 混合调用通过回归；
-    - 沿用当前 Hutool 的时钟策略：默认小于 2,000ms 的回拨沿用上次时间戳，达到容忍范围则拒绝生成；已用模拟 60 秒回拨验证拒绝行为。
+    - 沿用当前 Hutool 的时钟策略：默认小于 2,000ms 的回拨沿用上次时间戳，达到容忍范围则拒绝生成；已用模拟 60 秒回拨验证拒绝行为；
+    - 独立 JVM 验证 9 组非法/缺失配置、显式 API 无默认配置仍可用、两个不同节点各生成 10,000 个 ID 无重复，以及相同配置正常重启的节点位与 ID 唯一性；雪花 ID 两组回归合计 8/8。
+  - 接入变化：这是已确认的兼容性变化。系统属性必须在首次调用前提供，单独配置 `application.yml` 不会生效；`blen-kernel-notify` 的无参 ID 生成路径也受此约束。首次默认节点初始化失败表现为 `ExceptionInInitializerError`，cause 指明配置项。
   - 剩余事项：
-    - 未显式配置时仍保留 IP/主机名取模的兼容逻辑，不能据此宣称跨实例节点唯一；
     - 尚未引入跨进程节点分配或冲突发现机制，部署方必须为并发实例分配不同的节点组合；
-    - 跨实例冲突发现、进程重启及重启叠加时钟回拨场景尚未验收。本轮不新增外部协调基础设施。
+    - 正常重启已验收；序列及上次时间戳不跨进程持久化，重启叠加时钟回拨仍不能保证唯一，也尚未验收；
+    - 本轮没有新增外部协调基础设施，不能把“显式配置不同节点”的测试当成节点冲突检测能力。
   - 结论：确定成立，已最小复现：固定节点参数连续 10,000 次调用仅 7 个唯一值。
   - 问题：
     - 每次调用新建 `Snowflake`；
@@ -332,19 +334,24 @@
     - 缺配置时启动失败信息明确；
     - 使用可用测试环境完成注册和消费验证。
 
-- [ ] **P0-13 消费异常必须交还容器处理**
-  - 状态：2026-10-28 部分完成；核心修复提交至 `cubo-starter 129a143`。保留未勾选，直到剩余日志关联验收通过。
+- [x] **P0-13 消费异常必须交还容器处理**
+  - 状态：2026-10-29 已完成；异常传播提交至 `cubo-starter 129a143`，元数据传递、日志关联及 RocketMQ 失败恢复验收提交至 `cubo-starter 0cc38ff`。
   - 实施结果：
     - 错误回调正常返回后仍向上抛出原始业务异常；回调自身失败不替换原始异常；
-    - 注册器改用 SLF4J，记录 type、topic、groupId、exceptionType，不主动记录 payload 或业务异常正文；
+    - 注册器使用 SLF4J，记录 type、topic、groupId、messageKey、traceId、exceptionType，不记录 payload、完整 headers 或业务异常正文；
     - 嵌入式 Kafka 使用原生 `DefaultErrorHandler` 验证两次重试后第三次成功，以及重试耗尽后进入死信、后续消息继续消费并提交 offset；
-    - 共享处理器在 `KAFKA`、`ROCKETMQ` 类型下均验证了原始异常传播。
-  - 验证：共享处理器异常传播 3/3，Kafka 重试、死信与 offset 2/2；日志字段及敏感信息边界经源码检查，未完成 traceId 日志运行验收。
+    - 共享处理器在 `KAFKA`、`ROCKETMQ` 类型下均验证了原始异常传播；
+    - Kafka 发送端保留二进制 header，文本按 UTF-8 编码；接收端保留 key/header，重复 header 名称以最后一个值为准；
+    - RocketMQ 接收 `MessageExt` 并保留 key/属性，业务 payload 保持 UTF-8 字符串；
+    - 失败摘要优先读取本条消息的 `traceId`，其次 `X-Trace-Id`，缺失时记录 `null`；不从线程上下文读取可能残留的 traceId；
+    - 真实 RocketMQ 使用测试配置验证第三次投递成功、持续失败在两次重试后进入 `%DLQ%`、后续消息继续消费和 broker 中保存的 offset；重投和死信均保留 key/traceId。
+  - 验证：共享处理器 3/3，Kafka 恢复 2/2，元数据往返与两种 MQ 的并发失败日志 4/4，真实 RocketMQ 恢复 1/1；第三批联合定向回归 57/57。
   - 责任边界：错误回调只观察失败；Kafka 的 ack、重试及死信使用原生工厂策略，RocketMQ 使用原生容器和 broker 策略，消费幂等由业务方负责。
-  - 剩余验收：
-    - [ ] 消息键、traceId 与失败日志关联；当前 adapter 尚未完整传递这些原生元数据，不能把该项判为已通过。
-    - [ ] 关联日志运行验证不包含敏感 payload；跨线程/跨服务追踪同时受 P2-01 的上下文传递能力约束。
-  - 验证限制：RocketMQ 真实 broker 测试覆盖成功消费和关闭，未验证其重投次数及死信队列；不能用 Kafka 的结果替代 RocketMQ 的策略验收。
+  - 第三批验收：
+    - [x] 消息键、traceId 与失败日志关联；验证发送适配器、接收适配器和真实注册器创建的错误回调。
+    - [x] 捕获并发运行日志，确认组件失败摘要不包含敏感 payload 或包含敏感正文的异常消息；随后处理无关联字段消息时不复用前一条字段。
+    - [x] 使用真实 RocketMQ broker 单独验证重试次数、死信及 offset，未套用 Kafka 结果。
+  - 验证边界：两次重试和短延迟只在测试中设置，不改变生产原生策略；本项不声明自动生成 traceId、MDC 注入或跨线程追踪，P2-01 继续独立跟踪。脱敏结论仅针对组件失败摘要；原生容器仍可能记录异常堆栈，业务异常正文和应用日志配置由使用方管理。
   - 结论：确定成立；“消息一定立即丢失”取决于容器 ack 模式，需要运行验证。
   - 问题：业务异常只输出到 `System.err`，未抛回 Kafka/RocketMQ 监听容器，无法进入统一重试或死信策略。
   - 涉及模块：
@@ -827,7 +834,7 @@ JAVA_HOME="$(asdf where java)" ./mvnw \
 - **内置 JWT 验证**：配置 `zeka-stack.rest.jwt.enabled=true` 和 `zeka-stack.rest.jwt.signing-key`。密钥为 UTF-8 HMAC 密钥，至少 32 字节，无默认值；`issuer`、`audience` 按业务信任边界配置，配置后强制匹配；用户令牌必须有 `exp`。本轮验证器在创建 Bean 时读取配置，密钥变更需要重建服务/重启应用。
 - **全局参数注入**：只有 `zeka-stack.rest.enable-global-parameter-filter=true` 才注册过滤器；原来依赖未配置时隐式开启的应用需要显式开启。
 - **手动构造 Kafka 注册组件**：`KafkaContainerFactoryProxy` 和 `MessagingRegistrationHandler` 的构造器新增原生工厂 Supplier 参数；使用自动配置的应用无需手动调整，直接构造这些类的代码需传入工厂提供者。
-- **雪花 ID**：多实例部署应显式传入节点组合，或用 JVM `-Dzeka-stack.snowflake.worker-id=...`、`-Dzeka-stack.snowflake.data-center-id=...` 配置默认节点；唯一分配与冲突发现仍需后续验收。
+- **雪花 ID**：多实例部署应显式传入节点组合，或用 JVM `-Dzeka-stack.snowflake.worker-id=...`、`-Dzeka-stack.snowflake.data-center-id=...` 配置默认节点；第三批已将默认节点配置改为必填，唯一分配与冲突发现仍需后续验收。
 
 ## 第二批实施的验证与接入说明
 
@@ -868,7 +875,7 @@ ZEKA_TEST_ROCKETMQ_NAME_SERVER=127.0.0.1:31976 \
 - 本轮只连接测试专用 RocketMQ 容器，未连接生产 MQ 或外部数据库；Kafka 使用嵌入式 broker，数据库读写使用 H2。任务结束后清理测试专用容器。
 - Maven `test` 生命周期构建成功；PMD 日志明确显示跳过；Enforcer 对 `j2objc-annotations` 的 `3.0.0`/`1.3` 依赖收敛问题给出警告，不能称全部静态质量门禁通过。JaCoCo 仍因既有版本与 JDK 17 的兼容性问题关闭。
 - 上次未限定 `-Dtest` 的命令触发了历史全量测试，出现 `BeanUtilsTest`、`AssertionsTest` 等失败/错误，日志最后停在 `HashedWheelTimerTest` 且没有构建完成结果。本轮没有修复这些历史测试，也没有把全量测试视为通过。
-- P0-13 仅对异常传播和 Kafka 恢复链路形成运行证据，消息键/traceId 日志关联仍待验收，因此保持“部分完成”。
+- 截至第二批，P0-13 仅对异常传播和 Kafka 恢复链路形成运行证据，当时保持“部分完成”；第三批补齐的验收见下一节。
 
 ### 使用方接入变化
 
@@ -877,6 +884,41 @@ ZEKA_TEST_ROCKETMQ_NAME_SERVER=127.0.0.1:31976 \
 - **手动构造注册组件**：`RocketMQContainerFactoryProxy` 新增 `ApplicationContext` 参数；`MessagingRegistrationHandler` 在上一批 Supplier 参数基础上也新增 `ApplicationContext`。通过自动配置接入的应用由 Spring 注入。
 - **消费异常契约**：`UnifiedMessageResolver.onError` 只用于诊断。正常返回也不能吞掉业务失败；重试/死信行为由原生容器、broker 及业务配置决定，幂等由消费业务实现。
 - **RocketMQ 依赖版本**：本批按现有 `rocketmq-spring-boot 2.2.3` 上游版本对齐 client/ACL `5.0.0`，解决已复现的协议类兼容问题；不等同于完成依赖升级和安全审计。
+
+## 第三批实施的验证与接入说明
+
+### 回归结果
+
+2026-10-29 使用 `.tool-versions` 指定的 Temurin 17.0.17+10、根目录 Maven Wrapper 和
+`production-readiness-regression` profile 完成联合定向回归：
+**57 个测试，0 失败、0 错误、0 跳过，BUILD SUCCESS**。
+17 份 Surefire XML 与本次日志中的测试数逐一核对一致；前两批 48 项再次通过，本批新增 9 项。
+
+| 测试类 | 新增数量 | 验证范围 |
+| --- | ---: | --- |
+| `MessagingMetadataRegressionTest` | 4 | Kafka/RocketMQ 发送与接收元数据往返、字符串 payload、并发失败日志关联及脱敏、缺字段不串值 |
+| `RocketMQFailureRecoveryRegressionTest` | 1 | 真实 broker 的第三次消费成功、两次重试后进入死信、后续消费、broker offset、重投/死信的 key 与 traceId |
+| `SnowflakeNodeConfigurationRegressionTest` | 4 | 独立 JVM 的 9 组非法/缺失配置、显式 API、不同节点并发进程、相同配置正常重启 |
+
+先运行新增测试确认旧实现的缺口，再修改生产代码。修复前元数据 4 项未通过；
+雪花 ID 缺配置用例发现旧实现仍生成 ID。修复后的首轮定向回归 12/12 通过，随后联合回归 57/57 通过。
+
+复现沿用上一节的完整 Maven 命令，同时提供可达的 `ZEKA_TEST_ROCKETMQ_NAME_SERVER`：
+
+- 本次使用任务专用 `apache/rocketmq:4.9.7` 容器，NameServer 为 `127.0.0.1:31976`，broker 为 `127.0.0.1:31979`。
+- 验证结束后已清理本次专用容器；再次运行前需重新准备测试 broker。
+- 恢复测试在启动前对测试 consumer 设置 `maxReconsumeTimes=2`、单消费线程，容器设置 `delayLevelWhenNextConsume=1`；这不是组件的生产配置变更。
+- 未设置环境变量时，RocketMQ 的生命周期和失败恢复两个真实 broker 测试都会跳过，不能据此声明真实 MQ 验收通过。
+- 本次完整日志：`/tmp/zeka-batch3-regression-20261029.log`；新增用例先行验证日志：`/tmp/zeka-batch3-targeted-20261029.log`。
+- `git diff --check` 通过。PMD 仍被跳过，Enforcer 仍报告 `j2objc-annotations` 3.0.0/1.3 收敛警告，JaCoCo 仍关闭；这是整改定向回归，不是全仓库测试或全部质量门禁验收。
+
+### 接入变化与验收边界
+
+- **雪花 ID 默认 API**：首次调用前必须设置两个 JVM 系统属性，值均为 `0..31`；不再使用 IP/主机名回退。仅写入 `application.yml` 不生效。默认节点在首次初始化后固定；显式参数 API 保持可用。详见 `blen-kernel/blen-kernel-common/README.md`。
+- **P0-10 保留部分完成**：本次只证明已分配不同节点时的跨进程生成及正常重启。跨实例节点分配/冲突发现仍由部署方提供；没有跨进程持久化上次时间戳，重启叠加时钟回拨仍待解决和验收。
+- **消息元数据**：Kafka header 接收为原生字节数组，重复名称以最后值为准；RocketMQ header 保留属性字符串。RocketMQ 适配器原生入口改为 `MessageExt`，业务 payload 保持 UTF-8 字符串。详见 `cubo-starter/cubo-messaging-spring-boot/README.md`。
+- **traceId 契约**：读取消息的 `traceId` 或 `X-Trace-Id`，缺失时记录 `null`；本批没有自动生成 traceId、MDC 注入或跨线程传播，P2-01 未关闭。
+- **日志脱敏范围**：测试捕获组件真实错误回调的日志，验证 payload 和包含敏感内容的异常正文均未输出；原始异常继续交给原生容器，其异常堆栈日志及业务日志仍由使用方管理。
 
 ## 处理记录
 
@@ -893,3 +935,6 @@ ZEKA_TEST_ROCKETMQ_NAME_SERVER=127.0.0.1:31976 \
 | 2026-10-28 | 第二批联合回归 | Codex | `cubo-starter 1b80371` | 首批与本批合计 48/48，0 失败、0 错误、0 跳过 | PMD 跳过，Enforcer 有告警；不是全仓全量验收 |
 | 2026-10-28 | 回归测试构建 | Codex | `cubo-starter 222e3ac` | 首批整改定向回归 36/36 | 显式 profile 用于隔离历史示例测试编译缺口 |
 | 2026-10-28 | P0-03 | dong4j | 不适用 | 用户明确候选清单第 4 项暂缓 | 未修改 HTTP 证书及连接池相关实现 |
+| 2026-10-29 | P0-13 | Codex | `cubo-starter 0cc38ff` | 元数据与并发脱敏 4/4；真实 RocketMQ 重投/死信/offset 1/1；既有异常及 Kafka 回归再次通过 | 已完成；traceId 自动生成/跨线程传播及原生容器日志配置不在本项范围 |
+| 2026-10-29 | P0-10 | Codex | `blen-kernel fdd58fc` | 新增独立 JVM 配置与节点验证 4/4；既有并发、复用与时钟回拨 4/4 | 部分完成；默认节点配置必填是已确认的兼容性变化 |
+| 2026-10-29 | 第三批联合回归 | Codex | `cubo-starter 0cc38ff` / `blen-kernel fdd58fc` | 17 份报告合计 57/57，0 失败、0 错误、0 跳过 | PMD 跳过、Enforcer 既有告警及关闭 JaCoCo 的限制保留 |
