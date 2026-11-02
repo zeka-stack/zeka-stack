@@ -1,6 +1,6 @@
 # Zeka Stack 生产可用整改 Checklist
 
-建立日期：2026-10-28。最近更新：2026-10-29。
+建立日期：2026-10-28。最近更新：2026-11-02。
 
 来源：对《Zeka Stack 生产可用改进建议》及三份附录的二次复核。本清单按复核后的结论整理，不直接照单接收原报告；原文中与当前代码、框架行为或验证证据不一致的地方，已在对应条目中标明。
 
@@ -18,7 +18,7 @@
 
 ## 当前处理进度
 
-2026-10-29 第三批实施与定向回归完成。顶层整改项共 70 项：已完成 7 项，部分完成 1 项，暂缓 1 项，其余 61 项待处理。`P0-08` 为不整改决策，不计入这 70 项。
+2026-11-02 第四批实施与定向回归完成。顶层整改项共 70 项：已完成 10 项，部分完成 1 项，暂缓 1 项，其余 58 项待处理。`P0-08` 为不整改决策，不计入这 70 项。
 
 | 条目 | 状态 | 本轮结果 / 剩余事项 |
 | --- | --- | --- |
@@ -30,6 +30,9 @@
 | P0-12 RocketMQ 配置与生命周期 | 已完成 | 读取原生 NameServer 配置，真实 broker 消费、启动失败释放和 Spring 关闭后 consumer 状态通过回归 |
 | P0-13 消费异常 | 已完成 | 消息键/traceId 传递、并发失败摘要脱敏及真实 RocketMQ 重投/死信/offset 已验收 |
 | P0-14 消息上下文隔离 | 已完成 | 并发交错下业务方法及错误回调持有各自消息上下文，注册上下文不再保存消息 |
+| P0-15 请求体缓存上限 | 已完成 | 默认 1 MiB，超限 413；上传和表单透传，缓存开关、排除路径、读取边界及完整过滤器链通过回归 |
+| P1-02 异常处理器参数 | 已完成 | 三种异常的真实 MVC 分派、返回 code/message 和日志均通过回归 |
+| P1-03 Jakarta 错误分发 | 已完成 | 标准错误属性及回退修复；真实 Undertow 验证默认/自定义路径下 JSON/HTML 的 404、405、500 |
 | P0-03 HTTP 证书校验 | 暂缓 | 用户明确本轮不处理；候选清单第 4 项指本项，与 P0-04 无关 |
 
 ## 复核基线
@@ -380,21 +383,30 @@
 
 ### P0-10 请求缓存资源边界
 
-- [ ] **P0-15 限制请求体缓存大小并跳过不适合缓存的请求**
+- [x] **P0-15 限制请求体缓存大小并跳过不适合缓存的请求**
+  - 状态：2026-11-02 已完成；提交 `blen-kernel e8c6ecc`、`cubo-starter 7e482c7`。
+  - 实施结果：
+    - `zeka-stack.web.max-cached-body-size` 默认 1 MiB，支持 DataSize，合法范围为 1..2147483646 字节；非法容量在属性绑定时失败；
+    - 已知超限 Content-Length 在正文读取前拒绝，未知或低报长度最多读取上限加 1 字节；超限直接写 HTTP 413，不使用可能再次进入错误分发的 `sendError`；
+    - multipart 和 URL 编码表单直接透传；参数注入和 XSS 不再隐式创建正文缓存，关闭/排除路径不会被下游重新缓存；
+    - XSS 包装保留可信身份参数，修复解包后客户端伪造身份值重新出现的问题；匿名身份保护、UTF-8 reader 和 JSON 清洗通过完整过滤器链回归；
+    - 正文字符串按需生成，不再常驻保存；Spring 缓存与包装器仍各有一份有界字节存储，不代表单请求总内存仅为 1 MiB，也不改变响应缓存策略。
+  - 验证：新增请求体缓存 11/11、配置装配 9/9；联合已有身份回归 30/30，最终联合定向回归 62/62。
+  - 接入变化：大正文需调整容量或配置排除路径；关闭/排除缓存后不再清洗 JSON 正文，仍清洗请求头和参数。直接扩展包装器的兼容变化见第四批接入说明及 REST README。
   - 结论：确定成立。
   - 问题：过滤器直接读取完整输入流并构造字符串，无大小上限，也未跳过 multipart 或大请求。
   - 涉及模块：
     - `blen-kernel/blen-kernel-web`
     - `cubo-starter/cubo-rest-spring-boot`
   - 修复方案：
-    - 增加可配置最大缓存字节数；
-    - 超限和 multipart 按原请求继续处理；
-    - 避免同时保存字节数组和字符串造成双倍内存；
+    - 增加可配置最大缓存字节数，按用户确认默认 1 MiB；
+    - 按用户确认，超限拒绝并返回 HTTP 413；multipart 和 URL 编码表单按原请求继续处理；
+    - 有界读取正文，避免常驻保存正文的字符串副本；
     - 保留日志、异常包装和参数注入所需的最小能力。
   - 验收标准：
-    - 超限 JSON 请求仍可正常处理或按文档拒绝；
+    - 超限 JSON 请求返回 413，恰好达到上限时可完整重复读取；
     - 文件上传不进入内存缓存；
-    - 压测或单元测试证明内存占用有上限；
+    - 输入流计数测试证明未知或低报 Content-Length 时最多读取上限加 1 字节；
     - 缓存开关、排除路径和过滤器顺序有测试。
 
 ## P1：启动正确性、回归与发布保障
@@ -407,7 +419,10 @@
   - 方案：缺省提供 runner 时保证依赖存在；使用方已有 runner 时不再创建冲突 Bean。
   - 验收：覆盖无 runner、已有 runner、自定义 customizer 三种上下文。
 
-- [ ] **P1-02 修复异常处理器参数类型**
+- [x] **P1-02 修复异常处理器参数类型**
+  - 状态：2026-11-02 已完成；提交 `blen-kernel ce7b9bc`、`cubo-starter 8a4ff2a`。
+  - 实施结果：分别使用 `HttpRequestMethodNotSupportedException`、`ClassCastException`、`CannotAcquireLockException`，避免 MVC 调用异常处理器时出现 `No suitable resolver`。
+  - 验证：`ServletExceptionDispatchRegressionTest` 3/3；真实 MockMvc 分派验证每种异常的 code/message 和日志，最终联合定向回归再次通过。
   - 结论：确定成立。
   - 模块：
     - `blen-kernel/blen-kernel-web`
@@ -415,9 +430,15 @@
   - 方案：修正 method unsupported、class cast、lock exception 处理方法参数。
   - 验收：每种异常触发后返回预期 code/message，并保留日志。
 
-- [ ] **P1-03 替换 Boot 3 下的 `javax.servlet` 错误属性键**
+- [x] **P1-03 替换 Boot 3 下的 `javax.servlet` 错误属性键**
+  - 状态：2026-11-02 已完成；提交 `blen-kernel c620803`、`cubo-starter db2f98b`。
+  - 实施结果：
+    - 改用 `RequestDispatcher.ERROR_STATUS_CODE/ERROR_MESSAGE/ERROR_REQUEST_URI`；缺少容器属性时回退为 500 和当前请求 URI；
+    - 修复标准错误路径对可选 handler 的空指针调用，标准分派交给 Boot 保留原始 HTTP 状态，HTML 请求继续返回 JSON；
+    - 保留过滤器转发、框架异常抛给 MVC advice 和生产通用错误响应，不额外暴露生产异常详情。
+  - 验证：错误属性及过滤器兼容 6/6；真实 Undertow 2/2，分别使用默认 `/error` 和自定义 `/failure`，共验证 12 次 JSON/HTML 的 404、405、500 响应，检查状态、消息、原始 URI。
   - 结论：确定成立。
-  - 模块：`cubo-starter/cubo-rest-spring-boot/cubo-rest-spring-boot-core/cubo-rest-servlet`。
+  - 模块：`blen-kernel/blen-kernel-web`、`cubo-starter/cubo-rest-spring-boot/cubo-rest-spring-boot-core/cubo-rest-servlet`、REST 自动配置模块的真实容器回归测试。
   - 方案：改用 Jakarta Servlet 标准键或 Spring API，同时保留必要错误分发行为。
   - 验收：404、405、500 和自定义错误页均能取到状态、消息和 URI。
 
@@ -920,6 +941,45 @@ ZEKA_TEST_ROCKETMQ_NAME_SERVER=127.0.0.1:31976 \
 - **traceId 契约**：读取消息的 `traceId` 或 `X-Trace-Id`，缺失时记录 `null`；本批没有自动生成 traceId、MDC 注入或跨线程传播，P2-01 未关闭。
 - **日志脱敏范围**：测试捕获组件真实错误回调的日志，验证 payload 和包含敏感内容的异常正文均未输出；原始异常继续交给原生容器，其异常堆栈日志及业务日志仍由使用方管理。
 
+## 第四批实施的验证与接入说明
+
+### 回归结果
+
+2026-11-02 按用户确认实施 P0-15、P1-02、P1-03。使用 `.tool-versions` 指定的 Temurin 17.0.17+10、根目录 Maven Wrapper 和 `production-readiness-regression` profile 完成联合定向回归：**62 个测试，0 失败、0 错误、0 跳过，BUILD SUCCESS**。11 份本次 Surefire XML 的计数及生成时间与日志核对一致，其中既有 31 项回归再次通过，本批新增 31 项：
+
+| 测试类 | 新增数量 | 验证范围 |
+| --- | ---: | --- |
+| `RequestBodyCacheRegressionTest` | 11 | 默认上限及恰好上限、未知/低报长度的实际读取边界、上传/表单透传、关闭/排除缓存、完整参数/XSS 链及认证/匿名身份保护 |
+| `ServletCacheConfigurationRegressionTest` | 9 | 默认 1 MiB 及自定义容量实际传入过滤器、过滤器顺序、显式关闭、排除路径、非法容量和自定义过滤器优先 |
+| `ServletExceptionDispatchRegressionTest` | 3 | 方法不支持、类型转换、数据库锁异常的真实 MVC 分派、code/message 和日志 |
+| `ServletErrorAttributesRegressionTest` | 6 | Jakarta 属性、缺失回退、生产详情不外泄、过滤器异常处理及可选 handler 缺失 |
+| `ServletErrorDispatchRegressionTest` | 2 | 真实 Undertow 默认/自定义错误路径，共 12 次 JSON/HTML 的 404/405/500 HTTP 请求 |
+
+先运行回归测试复现：缓存超限仍返回 200，关闭/排除后仍读取正文，XSS 解包后可信身份 42 变成客户端 999；MVC 异常分派报 `No suitable resolver`；Jakarta 错误状态为空；真实容器的 404/405 因错误处理器空指针变成 500。修复后缓存相关 30/30、错误处理相关 11/11 通过，最后进行联合回归。
+
+```bash
+JAVA_HOME="$(asdf where java)" \
+./mvnw -Pproduction-readiness-regression \
+  -pl blen-kernel/blen-kernel-auth,cubo-starter/cubo-rest-spring-boot/cubo-rest-spring-boot-autoconfigure \
+  -am test '-Dtest=*RegressionTest' \
+  -Dsurefire.failIfNoSpecifiedTests=false \
+  -Dmaven.test.skip=false -DskipTests=false \
+  -Dmaven.test.failure.ignore=false -Djacoco.skip=true
+```
+
+- 最终日志：`/tmp/zeka-batch4-regression-20261102.log`；阶段验证日志：`/tmp/zeka-batch4-cache-configuration.log`、`/tmp/zeka-batch4-dispatch-green.log`、`/tmp/zeka-batch4-error-green.log`。
+- 本轮覆盖 common、auth 及 REST 的整改回归；没有重新运行 Messaging/MyBatis 或历史全量测试，不把前批结果算作本次执行。
+- 真实 HTTP 测试绑定 `127.0.0.1` 随机端口，结束时关闭 Spring 上下文和 Undertow；无需数据库、MQ 或外部服务。
+- Checkstyle 和 `git diff --check` 通过；PMD 跳过、JaCoCo 关闭。构建日志仍有既有工具的 `aktStatus is NULL: maximum Iterations exceeded, abort 0` 错误行；本轮未修复该构建工具问题，不能把 BUILD SUCCESS 表述为全部质量门禁通过。
+
+### 接入变化与验收边界
+
+- **缓存上限**：`zeka-stack.web.max-cached-body-size` 默认 `1MB`，即 1 MiB（1,048,576 字节）。缓存范围内的超限请求直接返回 HTTP 413；原先依赖无限缓存的大 JSON 请求需要调整容量或配置 `zeka-stack.web.ignore-cache-request-url`。该容量限制只针对请求体缓存，不是全站请求大小限制，也不限制响应缓存。
+- **透传及 XSS**：multipart、URL 编码表单、显式关闭或排除路径不预读正文；关闭/排除缓存后不再清洗 JSON 正文，请求头和参数清洗仍有效。业务方对透传正文的限制、解析和校验由业务及容器配置负责。
+- **直接扩展包装器**：原构造器现在也使用 1 MiB 默认上限；`CacheRequestEnhanceWrapper` 的 protected `bodyString` 字段删除，使用 `getBodyString()` 按需获取；`XssHttpServletRequestWrapper` 改为普通 `HttpServletRequestWrapper` 装饰器。常规自动配置接入无需手动改构造代码。
+- **错误分发**：标准容器错误保留原始 HTTP 状态，支持 `server.error.path`；生产环境继续使用通用错误响应，开发消息是否输出仍受 `server.error.include-message` 控制。过滤器主动转发的框架异常继续由原有 MVC advice 处理。
+- **保留决策**：P0-03 继续暂缓，P0-08 仍由业务方控制鉴权且不整改，P0-10 仍部分完成。
+
 ## 处理记录
 
 | 日期 | 条目 | 处理人 | 提交 / PR | 验证证据 | 备注 |
@@ -938,3 +998,7 @@ ZEKA_TEST_ROCKETMQ_NAME_SERVER=127.0.0.1:31976 \
 | 2026-10-29 | P0-13 | Codex | `cubo-starter 0cc38ff` | 元数据与并发脱敏 4/4；真实 RocketMQ 重投/死信/offset 1/1；既有异常及 Kafka 回归再次通过 | 已完成；traceId 自动生成/跨线程传播及原生容器日志配置不在本项范围 |
 | 2026-10-29 | P0-10 | Codex | `blen-kernel fdd58fc` | 新增独立 JVM 配置与节点验证 4/4；既有并发、复用与时钟回拨 4/4 | 部分完成；默认节点配置必填是已确认的兼容性变化 |
 | 2026-10-29 | 第三批联合回归 | Codex | `cubo-starter 0cc38ff` / `blen-kernel fdd58fc` | 17 份报告合计 57/57，0 失败、0 错误、0 跳过 | PMD 跳过、Enforcer 既有告警及关闭 JaCoCo 的限制保留 |
+| 2026-11-02 | P0-15 | Codex | `blen-kernel e8c6ecc`；`cubo-starter 7e482c7` | 新增缓存/配置 20/20；联合既有身份回归 30/30 | 已完成；默认 1 MiB、超限 413，关闭/排除缓存时不再清洗 JSON 正文 |
+| 2026-11-02 | P1-02 | Codex | `blen-kernel ce7b9bc`；`cubo-starter 8a4ff2a` | MVC 异常分派 3/3，code/message 及日志断言通过 | 已完成；修正三种异常处理方法参数 |
+| 2026-11-02 | P1-03 | Codex | `blen-kernel c620803`；`cubo-starter db2f98b` | 错误属性/兼容回归 6/6，真实 Undertow 2/2（12 次 HTTP 请求） | 已完成；Jakarta 属性、HTTP 状态、原始 URI 和生产脱敏边界验收通过 |
+| 2026-11-02 | 第四批联合回归 | Codex | `blen-kernel c620803` / `cubo-starter db2f98b` | 11 份报告合计 62/62，0 失败、0 错误、0 跳过 | 新增 31 项；Checkstyle 通过，PMD/JaCoCo 跳过及旧工具日志限制保留；非全仓验收 |
