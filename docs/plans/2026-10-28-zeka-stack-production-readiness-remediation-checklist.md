@@ -18,7 +18,7 @@
 
 ## 当前处理进度
 
-2026-11-04 第六批实施与定向回归完成。顶层整改项共 70 项：已完成 13 项，部分完成 1 项，暂缓 1 项，其余 55 项待处理。`P0-08` 为不整改决策，不计入这 70 项。
+2026-11-04 第七批实施与定向回归完成。顶层整改项共 70 项：已完成 16 项，部分完成 1 项，暂缓 1 项，其余 52 项待处理。`P0-08` 为不整改决策，不计入这 70 项。
 
 | 条目 | 状态 | 本轮结果 / 剩余事项 |
 | --- | --- | --- |
@@ -36,6 +36,9 @@
 | P1-02 异常处理器参数 | 已完成 | 三种异常的真实 MVC 分派、返回 code/message 和日志均通过回归 |
 | P1-03 Jakarta 错误分发 | 已完成 | 标准错误属性及回退修复；真实 Undertow 验证默认/自定义路径下 JSON/HTML 的 404、405、500 |
 | P1-04 字典缓存与预热 | 已完成 | 缺省 memory 与预热装配生效，修复 Jakarta 注入；真实服务查询 Mapper 边界并填入缓存，none 和关闭预热不查询 |
+| P1-05 Druid 接入与默认策略 | 已完成 | Boot 3 starter/core 对齐 1.2.27，真实 JDBC 默认拒绝多语句，Jakarta 监控页面默认关闭；显式配置与业务 Bean 优先 |
+| P1-06 Bean 覆盖策略 | 已完成 | 默认同名冲突启动失败，显式 true 可兼容覆盖，条件 Bean 退让及原生覆盖日志通过验收 |
+| P1-08 租户填充日志 | 已完成 | 独立 JVM 的真实 debug 日志不再输出实体内容，既有填充规则保持一致 |
 | P0-03 HTTP 证书校验 | 暂缓 | 用户明确本轮不处理；候选清单第 4 项指本项，与 P0-04 无关 |
 
 ## 复核基线
@@ -136,11 +139,12 @@
 ### P0-04 删除可用默认密钥并安排历史数据迁移
 
 - [ ] **P0-04 清理固定默认密钥、口令和可用数据库凭据**
+  - 关联进展：第七批 P1-05 已删除 Druid 监控默认账号口令并默认关闭页面；本条的其他密钥、生成器凭据、历史数据迁移和轮换仍待专项处理，不据此勾选整项。显式开启监控后的认证与访问控制仍由业务配置决定。
   - 结论：确定成立；原报告将 Jasypt 常量归属写成 cubo-starter 需要修正，该常量当前在 blen-kernel-common。
   - 问题：
     - Jasypt 主密码存在固定默认值；
     - MyBatis 敏感字段 AES key 存在源码默认值；
-    - Druid 监控台存在固定账号口令；
+    - Druid 监控台曾存在固定账号口令，第七批已移除（P1-05）；
     - 生成器主资源包含 root 账号和明文密码。
   - 涉及模块：
     - `blen-kernel/blen-kernel-common`
@@ -474,15 +478,24 @@
   - 方案：未显式配置 cache-type 时按属性默认 memory 装配；preload 默认值与条件一致；自定义缓存优先。
   - 验收：默认启动成功；memory/none/custom cache 均有上下文测试；preload 开关行为一致。
 
-- [ ] **P1-05 升级 Druid 并验证配置实际生效**
+- [x] **P1-05 升级 Druid 并验证配置实际生效**
+  - 状态：2026-11-04 已完成；提交 `cubo-starter 5f68f2a`。
+  - 实施结果：替换为 `druid-spring-boot-3-starter`，starter/core 统一为 1.2.27；迁移自动配置包及数据源监听器的排除类名；默认启用 Spring 管理的过滤器，使绑定后的 WallConfig 进入实际池，默认拒绝多语句。
+  - 兼容入口：保留原生 multi-statement-allow、filter.wall.enabled、filters 配置及业务 DataSource、WallConfig、WallFilter Bean。默认 Bean 退让，不替换业务数据源；关闭默认 WallFilter 不会删除业务自行注册或显式 filters 指定的过滤器。
+  - 监控边界：页面默认关闭，不再设置固定凭据，页面关闭时不注册去广告过滤器；SQL/Web 统计采集沿用既有默认。显式开启后的凭据、allow/deny 或网关保护由业务配置决定，不新增强制鉴权逻辑。
+  - 验证：JDBC 配置回归 8/8，真实 Undertow HTTP 监控回归 3/3；默认多语句拒绝且无额外写入、正常单语句可执行、显式放行/关闭及业务 Bean 生效。独立 reactor 依赖树及本次测试 classpath 仅包含新 starter/core 1.2.27，不包含旧 Boot 2 starter。
   - 结论：版本不兼容确定成立；“所有 Druid 配置全部无效”需要修正。
   - 模块：
     - `cubo-starter/cubo-boot-dependencies`
     - `cubo-starter/cubo-mybatis-spring-boot`
-  - 方案：换 Boot 3 starter 或默认 HikariCP；关闭多语句默认值；验证数据源、监控 Servlet、WallFilter 配置路径。
+  - 方案：采用 Boot 3 starter；关闭多语句默认值和监控页面默认暴露；验证数据源、Jakarta 监控 Servlet、WallFilter 配置路径并保留业务定制。
   - 验收：依赖树确认无 javax Druid 自动配置；数据源创建成功；监控端点默认关闭；多语句默认被拒绝。
 
-- [ ] **P1-06 默认关闭 Bean 覆盖**
+- [x] **P1-06 默认关闭 Bean 覆盖**
+  - 状态：2026-11-04 已完成；提交 `cubo-starter 087f35e`。
+  - 实施结果：删除 SubLauncherInitiation 的默认 true，恢复 Boot 同名 Bean 冲突检查；业务配置和命令行显式 true 均可兼容，MissingBean 扩展不依赖全局覆盖。
+  - 验证：`BeanOverridePolicyRegressionTest` 6/6，通过真实 SpringApplication 启动验证默认失败、显式 false、两种来源的 true、无冲突正常启动及条件 Bean 退让；本次日志确认存在原生 `Overriding bean definition` INFO 记录。
+  - 接入变化：依赖静默覆盖的应用需处理命名冲突或显式开启兼容属性；本次不修改 `@ZekaTest` 专用上下文加载器的既有覆盖策略。
   - 结论：确定成立。
   - 模块：`cubo-starter/cubo-launcher-spring-boot`。
   - 方案：移除默认 `allow-bean-definition-overriding=true`，使用方显式选择兼容行为。
@@ -494,11 +507,14 @@
   - 方案：默认不强制 `192.168`，允许配置 preferred/ignored interfaces；无法可靠判断时输出诊断。
   - 验收：10.x、172.x、192.168 和多网卡环境均选出正确地址或显式失败。
 
-- [ ] **P1-08 租户填充日志脱敏**
+- [x] **P1-08 租户填充日志脱敏**
+  - 状态：2026-11-04 已完成；提交 `cubo-starter 3563acc`。
+  - 实施结果：去掉整个实体的 JSON 序列化，debug 仅记录填充操作和当前上下文租户 ID，不打印其他业务字段。
+  - 验证：`TenantFillLoggingRegressionTest` 5/5；独立 JVM 开启真实 debug 日志确认人工 secret/token 标记不出现，并验证可信租户覆盖、无上下文、缺租户 ID、无租户字段和更新不填充的既有行为。
   - 结论：确定成立。
   - 模块：`cubo-starter/cubo-mybatis-spring-boot`。
   - 方案：不再序列化整个实体，只输出表名、主键或必要诊断字段。
-  - 验收：debug 日志无实体字段值；填充行为不变。
+  - 验收：debug 日志不含实体序列化或人工敏感字段，仅保留必要的当前租户诊断；填充行为不变。
 
 ### P1-02 注解处理器与 Maven 插件
 
@@ -1085,6 +1101,56 @@ JAVA_HOME="$(asdf where java)" \
 - **Servlet CORS**：新增 `zeka-stack.web.cors.enabled=false`、`allowed-origins=[]`、`allow-credentials=false`。开启需配置精确来源列表，来源按 scheme/host/port 匹配；携带凭据时拒绝 `*`。无凭据公开接口可显式选择 `*`。保留原有任意请求头/方法及 18000 秒预检缓存，自定义 `CorsFilter` 和 `FilterRegistrationBean<CorsFilter>` 均优先。网关或 Spring Security 处理跨域时可保持关闭；不为 WebFlux 增加 Servlet Filter。原先依赖开发自动跨域的调用方需补配置。
 - **文档与保留决策**：组件 README、SQL 拦截器说明和相关 starter Skill 已同步。P0-07 按列明验收标准完成；P0-09 的普通信息路由及接口文档暴露仍待处理，不能据此宣称所有内置路由已限制访问。P0-10 仍部分完成，P0-03 暂缓，P0-08 的业务鉴权责任不变。第五批记录的 Reactive 诊断 DTO 类路径边界仍保留。
 
+## 第七批实施的验证与接入说明
+
+### 回归结果
+
+2026-11-04 按用户确认实施 P1-05、P1-08、P1-06，保留业务显式配置和自定义 Bean 入口。使用 `.tool-versions` 指定的 Temurin 17.0.17+10、根 Maven Wrapper 和 `production-readiness-regression` profile 完成联合定向回归：**236 个测试，0 失败、0 错误、0 跳过，BUILD SUCCESS**。26 份本次生成的 Surefire XML 与日志逐一核对计数、结果及生成时间；前批 214 项再次通过，本批新增 22 项。
+
+| 测试类 | 新增数量 | 验证范围 |
+| --- | ---: | --- |
+| `DruidConfigurationRegressionTest` | 8 | 实际 Boot 3 imports 创建连接池；H2 JDBC 默认拒绝多语句且写入未发生、单语句可用；显式允许/拒绝、业务 WallConfig/WallFilter/DataSource、关闭默认 WallFilter、原 filters 简写 |
+| `DruidMonitoringRegressionTest` | 3 | 真实 Undertow HTTP 的默认页面/辅助资源 404；业务账号的错误与正确登录、认证后页面与脚本可访问；显式 deny 生效 |
+| `TenantFillLoggingRegressionTest` | 5 | 独立 JVM 的真实 debug 日志无实体敏感标记；插入覆盖及无上下文/缺租户/无字段/更新行为保留 |
+| `BeanOverridePolicyRegressionTest` | 6 | 真实 Boot 启动的默认及显式 false 冲突失败、命令行/配置源 true 生效、正常启动及 MissingBean 扩展 |
+
+红测试先复现了三处缺口：旧日志打印实体中的人工 secret/token；旧启动器默认静默覆盖同名 Bean；旧 Druid 接入未阻止测试中的两条 SQL。修复后分项通过，再执行联合回归。Druid 版本选型对照[官方 Boot 3 接入说明](https://github.com/alibaba/druid/blob/master/README.md)和[已发布的 1.2.27 坐标](https://central.sonatype.com/artifact/com.alibaba/druid-spring-boot-3-starter/1.2.27)，本批锁定已验证版本。
+
+定向测试可在根目录复现：
+
+```bash
+JAVA_HOME="$(asdf where java)" \
+./mvnw -Pproduction-readiness-regression \
+  -pl blen-kernel/blen-kernel-auth,cubo-starter/cubo-rest-spring-boot/cubo-rest-spring-boot-autoconfigure,cubo-starter/cubo-launcher-spring-boot/cubo-launcher-spring-boot-autoconfigure,cubo-starter/cubo-dict-spring-boot/cubo-dict-spring-boot-autoconfigure,cubo-starter/cubo-mybatis-spring-boot/cubo-mybatis-spring-boot-autoconfigure,cubo-starter/cubo-endpoint-spring-boot/cubo-endpoint-spring-boot-autoconfigure \
+  -am test '-Dtest=*RegressionTest' \
+  -Dsurefire.failIfNoSpecifiedTests=false \
+  -Dmaven.test.skip=false -DskipTests=false \
+  -Dmaven.test.failure.ignore=false -Djacoco.skip=true
+```
+
+独立核对当前 reactor 的 Druid 依赖树：
+
+```bash
+JAVA_HOME="$(asdf where java)" ./mvnw \
+  -pl cubo-starter/cubo-mybatis-spring-boot/cubo-mybatis-spring-boot-starter \
+  -am dependency:tree \
+  '-Dincludes=com.alibaba:druid,com.alibaba:druid-spring-boot-starter,com.alibaba:druid-spring-boot-3-starter' \
+  -DoutputFile=/tmp/zeka-batch7-druid-reactor-tree-20261104.txt
+```
+
+- 最终日志：`/tmp/zeka-batch7-regression-20261104.log`；本次报告核对摘要：`/tmp/zeka-batch7-regression-summary.json`。分项通过日志：`/tmp/zeka-batch7-druid-configuration.log`、`/tmp/zeka-batch7-tenant-green.log`、`/tmp/zeka-batch7-bean-green.log`。
+- 独立依赖树日志：`/tmp/zeka-batch7-druid-reactor-dependency-tree.log`；树显示 starter 与 core 均为 1.2.27，无旧 Boot 2 starter。测试报告的实际 classpath 也确认相同结果，避免仅依据 POM 文本判断。
+- 数据库使用 H2（Druid 用例为 MySQL 模式），没有连接业务数据库；这不是实际 MySQL、其他数据库方言或 ShardingSphere 集成验收。Druid 的 3 个 Undertow 监控上下文和池均由用例关闭，租户日志子进程已退出；本轮未运行外部 MQ 或历史全量测试。
+- Checkstyle 和本批提交范围的 `git diff --check` 通过；PMD 部分跳过，JaCoCo 关闭，仍有既有工具的 `aktStatus is NULL: maximum Iterations exceeded, abort 0` 日志。236/236 只表示定向回归通过，不能视为全部质量门禁或全仓验收。
+
+### 接入变化与保留边界
+
+- **Druid 默认值**：来自正式 Launcher 的 Druid SPI，未移除原有 JUnit 启动标记的跳过规则；测试暂时清除标记以覆盖正式路径，随后还原。其他启动方式需要自行启用相应原生过滤器。直接引用旧 Boot 2 自动配置类型的代码需改为 boot3 包。
+- **SQL 策略与自定义池**：`filter.wall.config.multi-statement-allow=true` 可显式放行；`filter.wall.enabled=false` 关闭默认 WallFilter，业务显式 filters 或自定义过滤器仍由业务负责。自定义 DataSource 优先，不强制转换连接池或附加 Druid 防护；现有非基础语句兼容默认值保留。
+- **监控页面**：默认关闭并删除固定账号口令，页面关闭不注册辅助去广告过滤器；SQL/Web 统计采集仍保持既有默认。显式开启页面后需由业务选择凭据、IP 规则或网关控制；本批没有增加组件强制鉴权。P0-04 的其他密钥与数据迁移仍待处理。
+- **Bean 覆盖**：正式启动器恢复 Boot 默认冲突检查；迁移期可由业务显式设置 `spring.main.allow-bean-definition-overriding=true`。优先通过组件 MissingBean 扩展点定制；不修改专用测试加载器策略。
+- **租户日志**：仅删除完整实体输出，不改变 tenantId 的覆盖和 -1 哨兵行为，也不新增租户隔离能力。README 和两个相关 starter Skill 已同步；P0-10 保持部分完成、P0-03 暂缓、P0-08 不整改。
+
 ## 处理记录
 
 | 日期 | 条目 | 处理人 | 提交 / PR | 验证证据 | 备注 |
@@ -1115,3 +1181,7 @@ JAVA_HOME="$(asdf where java)" \
 | 2026-11-04 | P0-07 Actuator | Codex | `cubo-starter 0e470b5` | Servlet/Reactive 真实 HTTP 回归 24/24 | 默认仅 health、授权后详情、基础 Git；业务显式配置优先 |
 | 2026-11-04 | P0-07 CORS | Codex | `blen-kernel 57a642e`；`cubo-starter 20c6d74` | 新增 CORS 28/28，与既有缓存/身份过滤器回归合计 58/58 | 默认关闭、白名单、凭据显式选择；业务过滤器及泛型注册 Bean 优先 |
 | 2026-11-04 | 第六批联合回归 | Codex | `blen-kernel 57a642e` / `cubo-starter 20c6d74` | 22 份新报告合计 214/214，0 失败、0 错误、0 跳过 | 新增 65 项；P0-07 完成，P0-10 保持部分完成；质量门禁与运行边界见第六批说明 |
+| 2026-11-04 | P1-05 | Codex | `cubo-starter 5f68f2a` | JDBC 8/8，真实 Undertow 监控 HTTP 3/3；reactor 依赖树与实际 classpath 均为 Boot 3 starter/core 1.2.27 | 已完成；默认拒绝多语句、监控页面关闭且无固定凭据，业务显式配置与 Bean 优先 |
+| 2026-11-04 | P1-08 | Codex | `cubo-starter 3563acc` | 租户日志及行为 5/5，独立 JVM 真实 debug 日志不含人工敏感标记 | 已完成；仅收敛日志，不改填充规则 |
+| 2026-11-04 | P1-06 | Codex | `cubo-starter 087f35e` | 真实 Boot 启动 6/6；显式 true 时有原生覆盖 INFO 日志 | 已完成；默认冲突失败，保留显式配置及条件 Bean 扩展 |
+| 2026-11-04 | 第七批联合回归 | Codex | `cubo-starter 5f68f2a` | 26 份新报告合计 236/236，0 失败、0 错误、0 跳过 | 新增 22 项；完成 16、部分完成 1、暂缓 1、待处理 52；质量门禁和运行边界见第七批说明 |
