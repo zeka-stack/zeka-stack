@@ -1,6 +1,6 @@
 # Zeka Stack 生产可用整改 Checklist
 
-建立日期：2026-10-28。最近更新：2026-11-02。
+建立日期：2026-10-28。最近更新：2026-11-04。
 
 来源：对《Zeka Stack 生产可用改进建议》及三份附录的二次复核。本清单按复核后的结论整理，不直接照单接收原报告；原文中与当前代码、框架行为或验证证据不一致的地方，已在对应条目中标明。
 
@@ -18,21 +18,24 @@
 
 ## 当前处理进度
 
-2026-11-02 第四批实施与定向回归完成。顶层整改项共 70 项：已完成 10 项，部分完成 1 项，暂缓 1 项，其余 58 项待处理。`P0-08` 为不整改决策，不计入这 70 项。
+2026-11-04 第五批实施与定向回归完成。顶层整改项共 70 项：已完成 12 项，部分完成 2 项，暂缓 1 项，其余 55 项待处理。`P0-08` 为不整改决策，不计入这 70 项。
 
 | 条目 | 状态 | 本轮结果 / 剩余事项 |
 | --- | --- | --- |
 | P0-01 JWT 身份链路 | 已完成 | 内置验签服务、Claims 构造、用户模型初始化和日志脱敏通过回归 |
 | P0-02 全局参数注入 | 已完成 | 默认关闭，共用业务身份服务，所有参数读取入口使用可信身份 |
 | P0-06 敏感字段加密 | 已完成 | SQL 执行后恢复实体，成功、异常、重复保存及 JDBC 读写通过回归 |
+| P0-07 环境与安全默认值 | 部分完成 | 环境识别、显式诊断开关及 Servlet/Reactive 响应脱敏已验收；CORS、Actuator 和全表写入保护仍待处理 |
 | P0-10 雪花 ID | 部分完成 | 强制显式节点配置，跨 JVM 不同节点及正常重启已验收；外部冲突发现、重启叠加时钟回拨仍待完成 |
 | P0-11 Kafka 容器注册 | 已完成 | 复用原生工厂，嵌入式 Kafka 消费与容器启停通过回归 |
 | P0-12 RocketMQ 配置与生命周期 | 已完成 | 读取原生 NameServer 配置，真实 broker 消费、启动失败释放和 Spring 关闭后 consumer 状态通过回归 |
 | P0-13 消费异常 | 已完成 | 消息键/traceId 传递、并发失败摘要脱敏及真实 RocketMQ 重投/死信/offset 已验收 |
 | P0-14 消息上下文隔离 | 已完成 | 并发交错下业务方法及错误回调持有各自消息上下文，注册上下文不再保存消息 |
 | P0-15 请求体缓存上限 | 已完成 | 默认 1 MiB，超限 413；上传和表单透传，缓存开关、排除路径、读取边界及完整过滤器链通过回归 |
+| P1-01 配置监听器装配 | 已完成 | 无 runner 正常启动，默认/业务 runner 定制后启动一次，真实 Launcher 自动配置组合通过回归 |
 | P1-02 异常处理器参数 | 已完成 | 三种异常的真实 MVC 分派、返回 code/message 和日志均通过回归 |
 | P1-03 Jakarta 错误分发 | 已完成 | 标准错误属性及回退修复；真实 Undertow 验证默认/自定义路径下 JSON/HTML 的 404、405、500 |
+| P1-04 字典缓存与预热 | 已完成 | 缺省 memory 与预热装配生效，修复 Jakarta 注入；真实服务查询 Mapper 边界并填入缓存，none 和关闭预热不查询 |
 | P0-03 HTTP 证书校验 | 暂缓 | 用户明确本轮不处理；候选清单第 4 项指本项，与 P0-04 无关 |
 
 ## 复核基线
@@ -201,6 +204,20 @@
 ### P0-06 环境判定与生产安全默认值
 
 - [ ] **P0-07 修复环境识别和生产安全默认值**
+  - 状态：2026-11-04 第一阶段完成，整体保持“部分完成”；提交 `blen-kernel f4262e1`、`cubo-starter 3a0276d`。
+  - 已完成：
+    - `ZekaEnv.of` 从完整激活列表识别部署环境，支持 `prod,mysql`、`production`；不同部署环境冲突时报错，未知/默认环境返回新增的 `UNKNOWN`（INFO），不再回退 DEV；
+    - `ConfigKit` 保留 Spring 原始激活列表，不再写回单个 JVM profile；`isProd()` 能识别组合 profiles 与别名；
+    - 新增 `zeka-stack.web.error.include-details`，默认 false；只有显式 local/dev 且显式 true 时提供开发诊断，生产、测试、预演、默认和未知环境不能开启；
+    - Servlet/Reactive 内置异常响应不再整包复制原始请求头和参数，Reactive 错误消息的路径不包含查询串；业务错误码和公开业务消息保留，traceId 沿用原有能力；
+    - 自动配置与 Reactive 处理器使用所属上下文计算策略；修复完整 WebFlux 配置组合中重复注册编解码器的问题，复用原生编解码器；
+    - 默认隐藏内部错误正文，服务端保留内部异常日志；保留 Reactive 的 `S.G-` 错误码前缀及原有 HTTP 200 约定。
+  - 验证：新增环境分类 17/17、MVC 响应 20/20、Servlet 装配 18/18、Reactive 实际序列化响应 13/13、完整 WebFlux 配置组合 4/4，合计 72 项；真实 Undertow 错误分发再次通过；最终联合定向回归 149/149。
+  - 剩余事项：
+    - [ ] CORS 默认来源与凭据策略；
+    - [ ] Actuator 暴露范围、health 详情及其他非生产判断调用方；
+    - [ ] 全环境全表 update/delete 保护及受控例外。
+  - 接入变化与边界：原先开发环境自动返回详情的调用方需显式开启；手动构造 ErrorAttributes 时应使用 `ConfigKit.isErrorDetailsEnabled(environment)` 计算诊断布尔值。该策略不替业务方清洗主动写入公开消息的内容，也未新增追踪跨线程传播。Reactive 共享诊断 DTO 的 Servlet 类型依赖边界见第五批验证说明。
   - 结论：确定成立；`prod,mysql` 会导致所有 `@Profile("!prod")` 开发的判断需要修正，Spring Profile 与自定义判断要分开验收。
   - 问题：
     - `ZekaEnv.of` 未识别环境时回退 DEV；
@@ -413,7 +430,10 @@
 
 ### P1-01 自动配置与错误处理
 
-- [ ] **P1-01 修复 ConfigFileWatcher 条件装配**
+- [x] **P1-01 修复 ConfigFileWatcher 条件装配**
+  - 状态：2026-11-04 已完成；提交 `blen-kernel 93b5a2f`、`cubo-starter db232a8`。
+  - 实施结果：初始化器以 runner 存在为条件，且排在 Launcher 刷新自动配置之后判定；缺少 runner 不阻断启动，默认及业务 runner 先执行定制器，再启动一次。
+  - 验证：`ConfigFileWatcherWiringRegressionTest` 4/4，包含无 runner、业务 runner、无定制器和真实 Launcher 默认 runner；测试使用临时配置目录并清理自身 watcher，最终联合回归再次通过。
   - 结论：确定成立。
   - 模块：`blen-kernel/blen-kernel-autoconfigure`。
   - 方案：缺省提供 runner 时保证依赖存在；使用方已有 runner 时不再创建冲突 Bean。
@@ -442,7 +462,12 @@
   - 方案：改用 Jakarta Servlet 标准键或 Spring API，同时保留必要错误分发行为。
   - 验收：404、405、500 和自定义错误页均能取到状态、消息和 URI。
 
-- [ ] **P1-04 修复字典默认缓存和预加载装配**
+- [x] **P1-04 修复字典默认缓存和预加载装配**
+  - 状态：2026-11-04 已完成；提交 `cubo-starter bd75275`。
+  - 实施结果：未配置 cache-type 时装配 memory，未配置 preload-cache 时注册启动预热器；业务缓存 Bean 优先；none 运行时跳过预热查询，显式 false 不注册预热器。
+  - 关联修复：真实预热测试复现 `DictionaryServiceImpl` 的 `javax.annotation.Resource` 在 Boot 3 下未注入 Mapper，预热异常被捕获后缓存为空；已改为 Jakarta 注入。
+  - 验证：`DictionaryCacheWiringRegressionTest` 7/7，使用真实服务、缓存和预热器，只在 Mapper 数据库边界提供替身；验证缓存实际填充和查询次数，最终联合回归再次通过。
+  - 接入变化：未配置 preload-cache 时现在真正执行启动预热，按需关闭可设 `preload-cache=false`；禁用缓存仍使用 `cache-type=none`。README、USAGE 与 starter Skill 已同步，鉴权仍由业务方负责。
   - 结论：确定成立；`preload-cache` 默认 true 与 Bean 条件不一致是复核补充问题。
   - 模块：`cubo-starter/cubo-dict-spring-boot`。
   - 方案：未显式配置 cache-type 时按属性默认 memory 装配；preload 默认值与条件一致；自定义缓存优先。
@@ -980,6 +1005,50 @@ JAVA_HOME="$(asdf where java)" \
 - **错误分发**：标准容器错误保留原始 HTTP 状态，支持 `server.error.path`；生产环境继续使用通用错误响应，开发消息是否输出仍受 `server.error.include-message` 控制。过滤器主动转发的框架异常继续由原有 MVC advice 处理。
 - **保留决策**：P0-03 继续暂缓，P0-08 仍由业务方控制鉴权且不整改，P0-10 仍部分完成。
 
+## 第五批实施的验证与接入说明
+
+### 回归结果
+
+2026-11-04 按用户确认实施 P0-07 第一阶段、P1-01、P1-04。使用 `.tool-versions` 指定的 Temurin 17.0.17+10、根目录 Maven Wrapper 和 `production-readiness-regression` profile 完成联合定向回归：**149 个测试，0 失败、0 错误、0 跳过，BUILD SUCCESS**。19 份本次 Surefire XML 的数量、结果及生成时间与日志核对一致。
+
+本批新增 83 项；此前 common/auth/REST 的 62 项及 MyBatis 字段加密 4 项再次通过。新增测试如下：
+
+| 测试类 | 新增数量 | 验证范围 |
+| --- | ---: | --- |
+| `EnvironmentClassificationRegressionTest` | 17 | 组合 profiles、production 别名、未知/默认环境、部署环境冲突、ConfigKit 生产判定及原始 profiles/JVM 属性不被改写 |
+| `ServletDiagnosticExposureRegressionTest` | 20 | 真实 MVC 响应的默认关闭、非开发环境禁止开启、开发显式开启、业务码/traceId、请求标记不泄露和内部消息默认隐藏 |
+| `ServletDiagnosticConfigurationRegressionTest` | 18 | Servlet 自动配置从所属上下文读取策略，默认及未知环境安全、开发详情去除请求数据、冲突环境启动失败 |
+| `ReactiveDiagnosticExposureRegressionTest` | 13 | 内存 HTTP 链路执行真实处理器并序列化响应，验证默认安全、非开发环境禁止开启、业务码前缀及开发详情去除请求头/参数/查询串 |
+| `ReactiveDiagnosticConfigurationRegressionTest` | 4 | 与原生 WebFlux/Boot 错误自动配置组合，不依赖 Bean 覆盖，验证 ErrorAttributes 的所属上下文策略 |
+| `ConfigFileWatcherWiringRegressionTest` | 4 | 缺少 runner、业务 runner、无定制器、真实 Launcher 默认 runner 的装配及启动顺序 |
+| `DictionaryCacheWiringRegressionTest` | 7 | 默认/显式 memory、none、自定义缓存、组件关闭、预热关闭及真实服务预热数据流 |
+
+先补测试复现关键缺口：环境回退 DEV、组合 profiles 误判、初始化器缺少 runner 或顺序不正确、默认缓存缺失、字典预热的 Jakarta 注入缺口、默认错误响应及开发详情回显请求数据、Reactive 编解码器重复注册。修复后监听器 4/4、字典 7/7、诊断相关阶段回归 74/74（含既有真实 Undertow 2 项）通过，再完成联合回归。
+
+```bash
+JAVA_HOME="$(asdf where java)" \
+./mvnw -Pproduction-readiness-regression \
+  -pl blen-kernel/blen-kernel-auth,cubo-starter/cubo-rest-spring-boot/cubo-rest-spring-boot-autoconfigure,cubo-starter/cubo-launcher-spring-boot/cubo-launcher-spring-boot-autoconfigure,cubo-starter/cubo-dict-spring-boot/cubo-dict-spring-boot-autoconfigure \
+  -am test '-Dtest=*RegressionTest' \
+  -Dsurefire.failIfNoSpecifiedTests=false \
+  -Dmaven.test.skip=false -DskipTests=false \
+  -Dmaven.test.failure.ignore=false -Djacoco.skip=true
+```
+
+- 最终日志：`/tmp/zeka-batch5-regression-20261104.log`；阶段通过日志：`/tmp/zeka-batch5-watcher-green.log`、`/tmp/zeka-batch5-dict-green.log`、`/tmp/zeka-batch5-diagnostics-green.log`。
+- 本轮没有重新运行 Messaging/RocketMQ 或历史全量测试；没有连接外部数据库或 MQ。字段加密继续用 H2 验证实际 JDBC 行为，字典只在 Mapper 数据库边界提供替身，不等同于真实字典数据库验收。
+- Servlet 错误分发仍用真实 Undertow，测试结束后两个服务器均关闭；监听器使用临时目录，清理本用例创建的 watcher 并还原 JVM 路径属性。
+- Checkstyle 和提交范围内 `git diff --check` 通过；PMD 在部分模块运行、部分模块跳过，JaCoCo 关闭；日志仍含既有工具的 `aktStatus is NULL: maximum Iterations exceeded, abort 0`，不把本次结果表述为全仓或全部质量门禁验收。
+
+### 接入变化与验收边界
+
+- **错误详情默认关闭**：只有显式 local/dev 加 `zeka-stack.web.error.include-details=true` 才提供开发诊断；`test`、`prev`、生产、默认及未知环境均不能开启。Servlet 开发错误消息仍受 `server.error.include-message` 控制。旧开发调用方需显式配置。
+- **环境 API**：`ZekaEnv` 新增 `UNKNOWN`，未声明/未知值不再回退 DEV；读取环境时拒绝不同部署环境冲突。功能 profiles 保留，不修改 Spring 激活列表和 JVM 属性。调用方使用枚举穷举逻辑时需考虑 UNKNOWN。
+- **诊断数据**：框架不再整包复制原始请求头、参数或查询串。公开业务错误消息、业务主动填入的响应字段仍由业务方控制，不能把此开关当成任意正文的自动脱敏；traceId 沿用原有能力，没有新增跨线程传播。
+- **Reactive 边界**：保留 `S.G-` 错误码前缀与原有 HTTP 200 约定。共享 `ExceptionInfo` 仍含 Servlet API 方法签名，Reactive 开发诊断回归在 test scope 补齐 Servlet API；本轮没有拆分该模型，也没有宣称无 Servlet API 类路径的开发详情已验收。常规 MVC advice 仍沿用框架 ConfigKit 初始化生命周期；自动配置和 Reactive 处理器直接使用所属上下文。
+- **字典预热**：默认预热现在真正执行启动查询；`preload-cache=false` 关闭，`cache-type=none` 跳过查询；业务自定义缓存优先。`enable-cache` 字段仍不参与缓存 Bean 选择，禁用缓存使用 `cache-type=none`。
+- **保留决策**：P0-07 的 CORS、Actuator、全表写入保护仍待完成；P0-10 保持部分完成，P0-03 继续暂缓，P0-08 仍由业务方负责鉴权且不整改。
+
 ## 处理记录
 
 | 日期 | 条目 | 处理人 | 提交 / PR | 验证证据 | 备注 |
@@ -1002,3 +1071,7 @@ JAVA_HOME="$(asdf where java)" \
 | 2026-11-02 | P1-02 | Codex | `blen-kernel ce7b9bc`；`cubo-starter 8a4ff2a` | MVC 异常分派 3/3，code/message 及日志断言通过 | 已完成；修正三种异常处理方法参数 |
 | 2026-11-02 | P1-03 | Codex | `blen-kernel c620803`；`cubo-starter db2f98b` | 错误属性/兼容回归 6/6，真实 Undertow 2/2（12 次 HTTP 请求） | 已完成；Jakarta 属性、HTTP 状态、原始 URI 和生产脱敏边界验收通过 |
 | 2026-11-02 | 第四批联合回归 | Codex | `blen-kernel c620803` / `cubo-starter db2f98b` | 11 份报告合计 62/62，0 失败、0 错误、0 跳过 | 新增 31 项；Checkstyle 通过，PMD/JaCoCo 跳过及旧工具日志限制保留；非全仓验收 |
+| 2026-11-04 | P0-07 第一阶段 | Codex | `blen-kernel f4262e1`；`cubo-starter 3a0276d` | 新增环境与诊断 72/72；真实 Undertow 2 项再次通过 | 部分完成；显式诊断开关、环境识别与响应脱敏完成，CORS/Actuator/全表写入保护待处理 |
+| 2026-11-04 | P1-01 | Codex | `blen-kernel 93b5a2f`；`cubo-starter db232a8` | 监听器装配 4/4，真实 Launcher 默认 runner 与业务 runner 均验收 | 已完成；有 runner 才初始化，先定制再启动一次 |
+| 2026-11-04 | P1-04 | Codex | `cubo-starter bd75275` | 字典装配与真实预热数据流 7/7，Mapper 边界查询次数及缓存内容均验证 | 已完成；默认 memory/预热与 Jakarta 注入修复，保留业务鉴权责任 |
+| 2026-11-04 | 第五批联合回归 | Codex | `blen-kernel f4262e1` / `cubo-starter 3a0276d` | 19 份报告合计 149/149，0 失败、0 错误、0 跳过 | 新增 83 项；静态检查、模型类路径及外部环境边界见第五批说明 |
