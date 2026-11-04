@@ -18,14 +18,14 @@
 
 ## 当前处理进度
 
-2026-11-04 第五批实施与定向回归完成。顶层整改项共 70 项：已完成 12 项，部分完成 2 项，暂缓 1 项，其余 55 项待处理。`P0-08` 为不整改决策，不计入这 70 项。
+2026-11-04 第六批实施与定向回归完成。顶层整改项共 70 项：已完成 13 项，部分完成 1 项，暂缓 1 项，其余 55 项待处理。`P0-08` 为不整改决策，不计入这 70 项。
 
 | 条目 | 状态 | 本轮结果 / 剩余事项 |
 | --- | --- | --- |
 | P0-01 JWT 身份链路 | 已完成 | 内置验签服务、Claims 构造、用户模型初始化和日志脱敏通过回归 |
 | P0-02 全局参数注入 | 已完成 | 默认关闭，共用业务身份服务，所有参数读取入口使用可信身份 |
 | P0-06 敏感字段加密 | 已完成 | SQL 执行后恢复实体，成功、异常、重复保存及 JDBC 读写通过回归 |
-| P0-07 环境与安全默认值 | 部分完成 | 环境识别、显式诊断开关及 Servlet/Reactive 响应脱敏已验收；CORS、Actuator 和全表写入保护仍待处理 |
+| P0-07 环境与安全默认值 | 已完成 | 两阶段验收通过：环境识别、诊断开关、响应脱敏，以及全环境全表写入保护、Actuator 最小暴露、显式 CORS 策略；保留业务配置入口 |
 | P0-10 雪花 ID | 部分完成 | 强制显式节点配置，跨 JVM 不同节点及正常重启已验收；外部冲突发现、重启叠加时钟回拨仍待完成 |
 | P0-11 Kafka 容器注册 | 已完成 | 复用原生工厂，嵌入式 Kafka 消费与容器启停通过回归 |
 | P0-12 RocketMQ 配置与生命周期 | 已完成 | 读取原生 NameServer 配置，真实 broker 消费、启动失败释放和 Spring 关闭后 consumer 状态通过回归 |
@@ -203,21 +203,22 @@
 
 ### P0-06 环境判定与生产安全默认值
 
-- [ ] **P0-07 修复环境识别和生产安全默认值**
-  - 状态：2026-11-04 第一阶段完成，整体保持“部分完成”；提交 `blen-kernel f4262e1`、`cubo-starter 3a0276d`。
-  - 已完成：
+- [x] **P0-07 修复环境识别和生产安全默认值**
+  - 状态：2026-11-04 两阶段完成。第一阶段提交 `blen-kernel f4262e1`、`cubo-starter 3a0276d`；第二阶段按问题提交 `cubo-starter ae267aa`（全表写入）、`0e470b5`（Actuator）、`20c6d74` 与 `blen-kernel 57a642e`（CORS）。
+  - 第一阶段已完成：
     - `ZekaEnv.of` 从完整激活列表识别部署环境，支持 `prod,mysql`、`production`；不同部署环境冲突时报错，未知/默认环境返回新增的 `UNKNOWN`（INFO），不再回退 DEV；
     - `ConfigKit` 保留 Spring 原始激活列表，不再写回单个 JVM profile；`isProd()` 能识别组合 profiles 与别名；
     - 新增 `zeka-stack.web.error.include-details`，默认 false；只有显式 local/dev 且显式 true 时提供开发诊断，生产、测试、预演、默认和未知环境不能开启；
     - Servlet/Reactive 内置异常响应不再整包复制原始请求头和参数，Reactive 错误消息的路径不包含查询串；业务错误码和公开业务消息保留，traceId 沿用原有能力；
     - 自动配置与 Reactive 处理器使用所属上下文计算策略；修复完整 WebFlux 配置组合中重复注册编解码器的问题，复用原生编解码器；
     - 默认隐藏内部错误正文，服务端保留内部异常日志；保留 Reactive 的 `S.G-` 错误码前缀及原有 HTTP 200 约定。
-  - 验证：新增环境分类 17/17、MVC 响应 20/20、Servlet 装配 18/18、Reactive 实际序列化响应 13/13、完整 WebFlux 配置组合 4/4，合计 72 项；真实 Undertow 错误分发再次通过；最终联合定向回归 149/149。
-  - 剩余事项：
-    - [ ] CORS 默认来源与凭据策略；
-    - [ ] Actuator 暴露范围、health 详情及其他非生产判断调用方；
-    - [ ] 全环境全表 update/delete 保护及受控例外。
-  - 接入变化与边界：原先开发环境自动返回详情的调用方需显式开启；手动构造 ErrorAttributes 时应使用 `ConfigKit.isErrorDetailsEnabled(environment)` 计算诊断布尔值。该策略不替业务方清洗主动写入公开消息的内容，也未新增追踪跨线程传播。Reactive 共享诊断 DTO 的 Servlet 类型依赖边界见第五批验证说明。
+  - 第一阶段验证：新增环境分类 17/17、MVC 响应 20/20、Servlet 装配 18/18、Reactive 实际序列化响应 13/13、完整 WebFlux 配置组合 4/4，合计 72 项；真实 Undertow 错误分发再次通过；第五批联合定向回归 149/149。
+  - 第二阶段已完成：
+    - [x] 全环境默认启用 BlockAttack，属性默认值与装配一致；保留 `zeka-stack.mybatis.enable-sql-explain-interceptor=false`，仅关闭框架默认 Bean，业务自定义拦截器仍参与执行。
+    - [x] Actuator 启动 SPI 全环境默认仅暴露 health，详情为 `when-authorized`，Git 为 `simple`；移除非生产字符串判断及默认强制启用 env，业务显式 `management.*` 配置优先。
+    - [x] Servlet CORS 默认关闭；通过 `zeka-stack.web.cors.enabled`、`allowed-origins`、`allow-credentials` 显式选择，凭据默认 false；开启但缺少有效来源或任意来源加凭据时启动失败。业务 `CorsFilter` 或 `FilterRegistrationBean<CorsFilter>` 优先。
+  - 第二阶段验证：真实 H2 Mapper 写入保护 13/13、Servlet/Reactive 真实 HTTP 的 Actuator 24/24、CORS 装配与真实过滤器请求处理 28/28；本批新增 65 项，既有 149 项再次通过，最终联合定向回归 214/214，22 份新报告与日志一致。
+  - 接入变化与边界：原先开发环境自动返回错误详情或自动允许跨域的调用方需显式配置；手动构造 ErrorAttributes 时应使用 `ConfigKit.isErrorDetailsEnabled(environment)` 计算诊断布尔值。全表写入保护只覆盖该 MyBatis Plus 拦截链中的 UPDATE/DELETE，不覆盖原生 JDBC、脚本、TRUNCATE 或条件范围的业务正确性；合法整表维护由业务显式选择。Actuator 暴露列表不控制 `/request-urls` 等普通业务路由，仍由 P0-09 跟踪，访问控制由业务方负责。本项未新增鉴权、消息跨线程追踪或任意正文脱敏；Reactive 共享诊断 DTO 的 Servlet 类型依赖边界见第五批验证说明。
   - 结论：确定成立；`prod,mysql` 会导致所有 `@Profile("!prod")` 开发的判断需要修正，Spring Profile 与自定义判断要分开验收。
   - 问题：
     - `ZekaEnv.of` 未识别环境时回退 DEV；
@@ -1047,7 +1048,42 @@ JAVA_HOME="$(asdf where java)" \
 - **诊断数据**：框架不再整包复制原始请求头、参数或查询串。公开业务错误消息、业务主动填入的响应字段仍由业务方控制，不能把此开关当成任意正文的自动脱敏；traceId 沿用原有能力，没有新增跨线程传播。
 - **Reactive 边界**：保留 `S.G-` 错误码前缀与原有 HTTP 200 约定。共享 `ExceptionInfo` 仍含 Servlet API 方法签名，Reactive 开发诊断回归在 test scope 补齐 Servlet API；本轮没有拆分该模型，也没有宣称无 Servlet API 类路径的开发详情已验收。常规 MVC advice 仍沿用框架 ConfigKit 初始化生命周期；自动配置和 Reactive 处理器直接使用所属上下文。
 - **字典预热**：默认预热现在真正执行启动查询；`preload-cache=false` 关闭，`cache-type=none` 跳过查询；业务自定义缓存优先。`enable-cache` 字段仍不参与缓存 Bean 选择，禁用缓存使用 `cache-type=none`。
-- **保留决策**：P0-07 的 CORS、Actuator、全表写入保护仍待完成；P0-10 保持部分完成，P0-03 继续暂缓，P0-08 仍由业务方负责鉴权且不整改。
+- **截至第五批的保留决策**：当时 P0-07 的 CORS、Actuator、全表写入保护仍待完成，第六批已补齐，见下一节；P0-10 保持部分完成，P0-03 继续暂缓，P0-08 仍由业务方负责鉴权且不整改。
+
+## 第六批实施的验证与接入说明
+
+### 回归结果
+
+2026-11-04 按用户确认实施 P0-07 第二阶段的全表写入保护、Actuator、CORS 三个子项，并保留全表写入保护的显式关闭开关。使用 `.tool-versions` 指定的 Temurin 17.0.17+10、根 Maven Wrapper 和 `production-readiness-regression` profile 完成联合定向回归：**214 个测试，0 失败、0 错误、0 跳过，BUILD SUCCESS**。22 份本次生成的 Surefire XML 与日志逐一核对计数、结果和生成时间；前批 149 项再次通过，本批新增 65 项。
+
+| 测试类 | 新增数量 | 验证范围 |
+| --- | ---: | --- |
+| `WholeTableWriteProtectionRegressionTest` | 13 | 9 种环境下真实 H2 Mapper 的无条件 UPDATE/DELETE 被阻止且数据不变；属性默认值一致、显式关闭可维护整表、有条件写入正常、自定义拦截器优先 |
+| `ActuatorExposureRegressionTest` | 24 | Servlet/Reactive 各 9 种环境的真实 HTTP 最小暴露及匿名 health 隐藏详情；显式覆盖路径/暴露列表/详情/Git 模式、info 的基础 Git 输出、原生上游认证上下文可读取健康详情 |
+| `ServletCorsConfigurationRegressionTest` | 28 | 9 种环境默认关闭、5 种环境显式开启的白名单行为、凭据选择、OPTIONS 预检、未启用配置不校验、缺失/空白来源、任意来源加凭据拒绝启动、无 Origin 请求、自定义过滤器及泛型注册 Bean 优先 |
+
+先通过测试复现：生产环境遗漏 WHERE 的更新直接执行；组合生产环境的匿名 health 响应包含人工内部详情；开发环境默认创建宽松 CORS 过滤器，生产显式开启却仍受 profile 限制；业务已有 `FilterRegistrationBean<CorsFilter>` 时框架又创建一套过滤器。修复后，写入保护与字段加密阶段回归 17/17、Actuator 24/24、CORS 与缓存/身份过滤器阶段回归 58/58 通过，再执行联合回归。
+
+```bash
+JAVA_HOME="$(asdf where java)" \
+./mvnw -Pproduction-readiness-regression \
+  -pl blen-kernel/blen-kernel-auth,cubo-starter/cubo-rest-spring-boot/cubo-rest-spring-boot-autoconfigure,cubo-starter/cubo-launcher-spring-boot/cubo-launcher-spring-boot-autoconfigure,cubo-starter/cubo-dict-spring-boot/cubo-dict-spring-boot-autoconfigure,cubo-starter/cubo-mybatis-spring-boot/cubo-mybatis-spring-boot-autoconfigure,cubo-starter/cubo-endpoint-spring-boot/cubo-endpoint-spring-boot-autoconfigure \
+  -am test '-Dtest=*RegressionTest' \
+  -Dsurefire.failIfNoSpecifiedTests=false \
+  -Dmaven.test.skip=false -DskipTests=false \
+  -Dmaven.test.failure.ignore=false -Djacoco.skip=true
+```
+
+- 最终日志：`/tmp/zeka-batch6-regression-20261104.log`；阶段日志：`/tmp/zeka-batch6-write-protection-verified.log`、`/tmp/zeka-batch6-actuator-verified.log`、`/tmp/zeka-batch6-cors-verified.log`。
+- 本轮不重跑 Messaging/RocketMQ 或历史全量测试，不连接外部数据库。H2 上下文结束时关闭；Actuator 使用本机随机端口的 Undertow，24 个 Servlet/Reactive 测试上下文均关闭；CORS 直接执行实际注册的 Servlet 过滤器，未把 Mock 请求处理称为真实浏览器验收。
+- Checkstyle 与本批提交范围内的 `git diff --check` 通过；PMD 部分运行、部分跳过，JaCoCo 关闭，日志仍有既有工具的 `aktStatus is NULL: maximum Iterations exceeded, abort 0`，不能把 BUILD SUCCESS 当作全部质量门禁或全仓测试通过。本次日志未出现前批 `j2objc-annotations` 收敛告警，未据此宣称仓库依赖问题已解决。
+
+### 接入变化与验收边界
+
+- **全表写入保护**：`zeka-stack.mybatis.enable-sql-explain-interceptor` 默认 true，全环境生效。用户要求保留的 false 开关已验收；它仅停用框架默认 Bean，不删除业务提供的同类型拦截器。写入仍经过实际 MyBatis Plus 执行链，不为原生 JDBC、数据库脚本或 TRUNCATE 提供兜底；有 WHERE 不等于业务条件正确，也不保证限制影响行数。非法 SQL 分析及性能日志原有非生产条件不在本轮改动中。
+- **Actuator**：Endpoint 启动 SPI 默认 `management.endpoints.web.exposure.include=health`、`management.endpoint.health.show-details=when-authorized`、`management.info.git.mode=simple`；不再默认强制启用 env。显式 `management.*` 覆盖生效，监控方需要额外端点时明确配置。Servlet 使用请求 Principal；Reactive Actuator 使用原生 ReactiveSecurityContext，普通 exchange Principal 不足以开启详情。组件不新增认证过滤器；仅有网关鉴权而应用没有相应认证上下文时，详情仍不可见。
+- **Servlet CORS**：新增 `zeka-stack.web.cors.enabled=false`、`allowed-origins=[]`、`allow-credentials=false`。开启需配置精确来源列表，来源按 scheme/host/port 匹配；携带凭据时拒绝 `*`。无凭据公开接口可显式选择 `*`。保留原有任意请求头/方法及 18000 秒预检缓存，自定义 `CorsFilter` 和 `FilterRegistrationBean<CorsFilter>` 均优先。网关或 Spring Security 处理跨域时可保持关闭；不为 WebFlux 增加 Servlet Filter。原先依赖开发自动跨域的调用方需补配置。
+- **文档与保留决策**：组件 README、SQL 拦截器说明和相关 starter Skill 已同步。P0-07 按列明验收标准完成；P0-09 的普通信息路由及接口文档暴露仍待处理，不能据此宣称所有内置路由已限制访问。P0-10 仍部分完成，P0-03 暂缓，P0-08 的业务鉴权责任不变。第五批记录的 Reactive 诊断 DTO 类路径边界仍保留。
 
 ## 处理记录
 
@@ -1075,3 +1111,7 @@ JAVA_HOME="$(asdf where java)" \
 | 2026-11-04 | P1-01 | Codex | `blen-kernel 93b5a2f`；`cubo-starter db232a8` | 监听器装配 4/4，真实 Launcher 默认 runner 与业务 runner 均验收 | 已完成；有 runner 才初始化，先定制再启动一次 |
 | 2026-11-04 | P1-04 | Codex | `cubo-starter bd75275` | 字典装配与真实预热数据流 7/7，Mapper 边界查询次数及缓存内容均验证 | 已完成；默认 memory/预热与 Jakarta 注入修复，保留业务鉴权责任 |
 | 2026-11-04 | 第五批联合回归 | Codex | `blen-kernel f4262e1` / `cubo-starter 3a0276d` | 19 份报告合计 149/149，0 失败、0 错误、0 跳过 | 新增 83 项；静态检查、模型类路径及外部环境边界见第五批说明 |
+| 2026-11-04 | P0-07 全表写入保护 | Codex | `cubo-starter ae267aa` | 新增真实 H2 Mapper 回归 13/13，字段加密 4 项再次通过 | 全环境默认启用；保留显式关闭及自定义拦截器 |
+| 2026-11-04 | P0-07 Actuator | Codex | `cubo-starter 0e470b5` | Servlet/Reactive 真实 HTTP 回归 24/24 | 默认仅 health、授权后详情、基础 Git；业务显式配置优先 |
+| 2026-11-04 | P0-07 CORS | Codex | `blen-kernel 57a642e`；`cubo-starter 20c6d74` | 新增 CORS 28/28，与既有缓存/身份过滤器回归合计 58/58 | 默认关闭、白名单、凭据显式选择；业务过滤器及泛型注册 Bean 优先 |
+| 2026-11-04 | 第六批联合回归 | Codex | `blen-kernel 57a642e` / `cubo-starter 20c6d74` | 22 份新报告合计 214/214，0 失败、0 错误、0 跳过 | 新增 65 项；P0-07 完成，P0-10 保持部分完成；质量门禁与运行边界见第六批说明 |
