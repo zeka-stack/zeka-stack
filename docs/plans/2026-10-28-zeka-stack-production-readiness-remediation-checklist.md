@@ -1,6 +1,6 @@
 # Zeka Stack 生产可用整改 Checklist
 
-建立日期：2026-10-28。最近更新：2026-11-04。
+建立日期：2026-10-28。最近更新：2026-11-09。
 
 来源：对《Zeka Stack 生产可用改进建议》及三份附录的二次复核。本清单按复核后的结论整理，不直接照单接收原报告；原文中与当前代码、框架行为或验证证据不一致的地方，已在对应条目中标明。
 
@@ -18,7 +18,7 @@
 
 ## 当前处理进度
 
-2026-11-04 第七批实施与定向回归完成。顶层整改项共 70 项：已完成 16 项，部分完成 1 项，暂缓 1 项，其余 52 项待处理。`P0-08` 为不整改决策，不计入这 70 项。
+2026-11-09 第八批实施与定向回归完成。顶层整改项共 70 项：已完成 19 项，部分完成 1 项，暂缓 1 项，其余 49 项待处理。`P0-08` 为不整改决策，不计入这 70 项。
 
 | 条目 | 状态 | 本轮结果 / 剩余事项 |
 | --- | --- | --- |
@@ -38,7 +38,10 @@
 | P1-04 字典缓存与预热 | 已完成 | 缺省 memory 与预热装配生效，修复 Jakarta 注入；真实服务查询 Mapper 边界并填入缓存，none 和关闭预热不查询 |
 | P1-05 Druid 接入与默认策略 | 已完成 | Boot 3 starter/core 对齐 1.2.27，真实 JDBC 默认拒绝多语句，Jakarta 监控页面默认关闭；显式配置与业务 Bean 优先 |
 | P1-06 Bean 覆盖策略 | 已完成 | 默认同名冲突启动失败，显式 true 可兼容覆盖，条件 Bean 退让及原生覆盖日志通过验收 |
+| P1-07 网络偏好 | 已完成 | 移除两处固定网段默认值，选址遵守显式规则；独立 JVM 与受控 OS 边界验证选址结果、失败诊断和配置入口 |
 | P1-08 租户填充日志 | 已完成 | 独立 JVM 的真实 debug 日志不再输出实体内容，既有填充规则保持一致 |
+| P1-10 SPI 增量生成 | 已完成 | 无变化接口不再中断后续生成，真实 javac 连续编译和 ServiceLoader 验证多接口、已有及手工实现保留 |
+| P1-15 内置 SPI 资源 | 已完成 | 资源名/实现名修正，内置工厂与 JDK 17 编译器实际可用，业务资源、默认别名和 Spring Bean 扩展通过回归 |
 | P0-03 HTTP 证书校验 | 暂缓 | 用户明确本轮不处理；候选清单第 4 项指本项，与 P0-04 无关 |
 
 ## 复核基线
@@ -501,7 +504,12 @@
   - 方案：移除默认 `allow-bean-definition-overriding=true`，使用方显式选择兼容行为。
   - 验收：新增同名 Bean 测试默认启动失败；显式开启时可启动并有启动日志。
 
-- [ ] **P1-07 修复网络偏好默认值**
+- [x] **P1-07 修复网络偏好默认值**
+  - 状态：2026-11-09 已完成；提交 `blen-kernel 37c7b7a`。
+  - 实施结果：移除 Launcher 默认属性和内置系统资源的 `192.168` 偏好；网卡忽略默认值改为有效 Java 正则。NetUtils 首选和回退使用同一份规则，不再由首选路径绕过显式配置；没有匹配的可用地址时抛出包含配置键名的 IllegalStateException。
+  - 兼容入口：保留 Spring `spring.cloud.inetutils.*`、NetUtils 的 `preferredNetworks/ignoredInterfaces` 系统属性、自定义启动 SPI 默认值、`getIpByConfig()` 的 `ZEKA_IP_TO_BIND` 和成功结果缓存。两套配置不自动互转；保留 useOnlySiteLocalInterfaces 模式的原有判定优先级。
+  - 验证：`NetworkSelectionRegressionTest` 19/19；独立 JVM 在 OS 网卡边界提供人工候选，真实调用公开 NetUtils API，覆盖 10/172/192、多个网卡、前缀/正则/列表、忽略与显式关闭、无匹配/回环/停用失败；Spring 及启动 SPI 显式值优先。未将受控边界测试称为实际多网卡机器部署验收。
+  - 接入变化：自动选址结果可能变化；原来依赖未匹配时主机名或回环兜底的调用会失败，应修正部署规则。配置需在首次调用前提供或重启进程，网络可达性和服务监听地址仍由部署方确认。
   - 结论：问题成立；“不可覆盖”需修正。
   - 模块：`blen-kernel/blen-kernel-common`。
   - 方案：默认不强制 `192.168`，允许配置 preferred/ignored interfaces；无法可靠判断时输出诊断。
@@ -524,7 +532,11 @@
   - 方案：只登记框架自动配置类型，业务组件由组件扫描处理；保留显式 opt-in 机制。
   - 验收：compile-testing 覆盖普通 Component、AutoConfiguration、AutoIgnore、FeignClient；生成的 imports 与预期一致。
 
-- [ ] **P1-10 修复 SPI 生成器 `return`/`continue` 问题**
+- [x] **P1-10 修复 SPI 生成器 `return`/`continue` 问题**
+  - 状态：2026-11-09 已完成；提交 `arco-processor d694989`。
+  - 实施结果：当前服务接口无新增条目时 continue，继续处理其他接口；保留服务文件的合并、排序、去重以及一个 provider 注册多个接口的能力。
+  - 验证：`AutoServiceIncrementalRegressionTest` 4/4；使用真实 JDK 17 javac 连续编译、临时输出目录和 ServiceLoader 加载调用。两个方向的无变化/新增接口、重复编译、多接口 provider、手工与已有资源合并均通过，红测试直接复现新增项缺失。
+  - 验证配置：为 arco-processor 增加显式 `production-readiness-regression` profile，只隔离定向测试编译；历史 ProcessorUtilsTest 引用不存在的包仍未修复，默认构建行为不变，P1-17 仍待处理。
   - 结论：确定成立。
   - 模块：`arco-meta/arco-processor`。
   - 方案：当前 provider 无新增条目时 continue，继续处理后续 provider。
@@ -560,7 +572,11 @@
   - 方案：默认从启动类所在包推导；统一返回包装按类型和注解判断，不依赖包名字符串。
   - 验收：非 `dev.dong4j.zeka` 包名的示例可启动、返回包装和异常处理均生效。
 
-- [ ] **P1-15 修复 SPI 内置资源旧包名**
+- [x] **P1-15 修复 SPI 内置资源旧包名**
+  - 状态：2026-11-09 已完成；提交 `blen-kernel 98f1d43`。
+  - 实施结果：内置 Compiler、ExtensionFactory 的资源文件名与实现类名改为实际 dev.dong4j.zeka 包；保留业务 SPI 资源目录、别名与 Spring 工厂入口。
+  - 关联修复：真实编译验收发现 JdkCompiler 写死 Java 6、Javassist 反射定义类被 JDK 17 模块系统阻止；分别改为 source/target 17 和公开子加载器定义入口，未添加开放 java.lang 的 JVM 参数。Javassist 动态类在子加载器中定义，应通过公开 API 交互，不假设与父加载器中的类共享包级访问。
+  - 验证：`BuiltinSpiResourcesRegressionTest` 9/9；发现内置工厂、命名及自适应编译器编译后实际调用、业务资源/默认别名、缺失名称报错和业务 Spring Bean 获取均通过。最终 clean 后编译输出只保留两份正确内置资源，旧包名资源没有残留。
   - 结论：确定成立；“整个 SPI 不可用”需限定为默认内置扩展链路问题。
   - 模块：`blen-kernel/blen-kernel-spi`。
   - 方案：修正资源文件名和内容中的接口/实现全限定名；增加加载测试。
@@ -1151,6 +1167,46 @@ JAVA_HOME="$(asdf where java)" ./mvnw \
 - **Bean 覆盖**：正式启动器恢复 Boot 默认冲突检查；迁移期可由业务显式设置 `spring.main.allow-bean-definition-overriding=true`。优先通过组件 MissingBean 扩展点定制；不修改专用测试加载器策略。
 - **租户日志**：仅删除完整实体输出，不改变 tenantId 的覆盖和 -1 哨兵行为，也不新增租户隔离能力。README 和两个相关 starter Skill 已同步；P0-10 保持部分完成、P0-03 暂缓、P0-08 不整改。
 
+## 第八批实施的验证与接入说明
+
+### 回归结果
+
+2026-11-09 按用户确认实施 P1-10、P1-15、P1-07，保留业务 SPI 扩展和网络显式配置入口，按问题本地提交，不推送。使用 `.tool-versions` 指定的 Temurin 17.0.17+10、根 Maven Wrapper 和显式回归 profile 完成 **clean 联合定向回归：268 个测试，0 失败、0 错误、0 跳过，BUILD SUCCESS**。29 份新 Surefire XML 的计数、结果与生成时间均与本次日志核对一致；前批 236 项再次通过，本批新增 32 项。
+
+| 测试类 | 新增数量 | 验证范围 |
+| --- | ---: | --- |
+| `AutoServiceIncrementalRegressionTest` | 4 | 真实 javac 的两次编译与 ServiceLoader 调用；一个接口不变时另一个新增、反向顺序、多接口 provider、重复编译、手工资源与已有条目合并 |
+| `BuiltinSpiResourcesRegressionTest` | 9 | 内置工厂发现、jdk/javassist 实际编译执行、默认/显式自适应编译、业务 SPI 资源及默认别名、缺失扩展报错、业务 Spring Bean 和自适应工厂链 |
+| `NetworkSelectionRegressionTest` | 19 | 独立 JVM 首次选址和缓存；人工 OS 网卡边界覆盖 10/172/192、多网卡、显式前缀/正则/列表、忽略与关闭、无匹配/回环/停用失败、固定 IP API；Launcher 与 Spring 配置优先级 |
+
+先由红测试复现：某个 SPI 接口无新增时后续实现漏登记；内置工厂支持列表为空；资源修正后 JDK/Javassist 实际编译仍受 JDK 17 兼容问题阻断；网络默认偏好、首选路径绕过配置及不可靠兜底。分项验证通过后，执行 clean 联合回归并确认编译输出中没有旧 SPI 资源名。
+
+在根目录复现本次验证：
+
+```bash
+JAVA_HOME="$(asdf where java)" \
+./mvnw -Pproduction-readiness-regression \
+  -pl arco-meta/arco-processor/arco-processor-core,blen-kernel/blen-kernel-spi,blen-kernel/blen-kernel-auth,cubo-starter/cubo-rest-spring-boot/cubo-rest-spring-boot-autoconfigure,cubo-starter/cubo-launcher-spring-boot/cubo-launcher-spring-boot-autoconfigure,cubo-starter/cubo-dict-spring-boot/cubo-dict-spring-boot-autoconfigure,cubo-starter/cubo-mybatis-spring-boot/cubo-mybatis-spring-boot-autoconfigure,cubo-starter/cubo-endpoint-spring-boot/cubo-endpoint-spring-boot-autoconfigure \
+  -am clean test '-Dtest=*RegressionTest' \
+  -Dsurefire.failIfNoSpecifiedTests=false \
+  -Dmaven.test.skip=false -DskipTests=false \
+  -Dmaven.test.failure.ignore=false -Djacoco.skip=true
+```
+
+- 最终日志：`/tmp/zeka-batch8-regression-20261109.log`；本次新报告核对摘要：`/tmp/zeka-batch8-regression-summary.json`。分项通过日志：`/tmp/zeka-batch8-spi-generation-green.log`、`/tmp/zeka-batch8-builtin-spi-final.log`、`/tmp/zeka-batch8-network-final.log`。
+- clean 后 `blen-kernel-spi/target/classes/META-INF/spi/internal/` 仅有当前 Compiler、ExtensionFactory 两份资源；内置 SPI 加载和运行编译测试没有借助额外资源替身，也没有添加模块开放参数。
+- 网络仅替换 OS 网卡枚举、地址和连通性边界，真实执行配置解析及公开选址入口；这些是确定性回归，不是实际 10/172/192 三套部署网络或端到端注册发现验收。所有网络与 javac 临时产物在测试目录中，子进程完成后退出；不修改开发者网卡、路由或 DNS。
+- 联合回归中 29 次 Undertow 启动/关闭成对；保留 H2 数据读写与既有 HTTP 验收。未连接业务数据库、外部 MQ，也未执行历史全量测试或 Maven 插件的有副作用测试。
+- 已执行的 Checkstyle 和本批提交范围 `git diff --check` 通过；PMD 部分跳过，JaCoCo 关闭，日志仍有既有 `aktStatus is NULL: maximum Iterations exceeded, abort 0`。268/268 不等于全部质量门禁、全仓或生产验收。
+
+### 接入变化与保留边界
+
+- **SPI 生成**：无变化接口只影响自身写入，不中断其他服务文件；业务 AutoService 用法与手工资源入口不变。处理器新增的回归 profile 与 cubo-starter 同名，仅隔离测试编译；历史 ProcessorUtilsTest 包名错误以及 P1-09 的自动配置生成范围仍待独立整改。
+- **SPI 运行加载**：内置资源改为当前接口和实现全限定名，业务 internal/spi/spiservices 入口与别名保留。JDK 编译器对齐项目 JDK 17；Javassist 使用子加载器定义动态类，以框架选择的加载器为父，通过公开接口交互。没有将此项扩展为运行编译器的全部隔离或类加载器语义重构。
+- **网络配置**：不再给 Spring Cloud 或内置 NetUtils 强加 192.168 偏好；保留各自显式配置，两套入口不自动互转。默认忽略值使用 Java 正则；业务可以显式覆盖或清空 NetUtils 忽略规则。保留 useOnlySiteLocalInterfaces=true 时站点本地判断优先于 preferredNetworks 的既有模式。
+- **选址兼容变化**：首选和回退都遵守当前规则；没有匹配地址会抛出配置诊断异常，自动选择结果可能变化。成功结果仍缓存，规则应在首次调用前配置；`ZEKA_IP_TO_BIND` 只继续用于 `getIpByConfig()`，不宣称替其他 API 或服务设置监听地址。
+- **保留事项**：P0-10 仍部分完成，P0-03 暂缓，P0-08 不整改；P0-04 的其他密钥与迁移、P1-16/17/19 的全量测试与 CI 范围均未据本次局部验收勾选。
+
 ## 处理记录
 
 | 日期 | 条目 | 处理人 | 提交 / PR | 验证证据 | 备注 |
@@ -1185,3 +1241,7 @@ JAVA_HOME="$(asdf where java)" ./mvnw \
 | 2026-11-04 | P1-08 | Codex | `cubo-starter 3563acc` | 租户日志及行为 5/5，独立 JVM 真实 debug 日志不含人工敏感标记 | 已完成；仅收敛日志，不改填充规则 |
 | 2026-11-04 | P1-06 | Codex | `cubo-starter 087f35e` | 真实 Boot 启动 6/6；显式 true 时有原生覆盖 INFO 日志 | 已完成；默认冲突失败，保留显式配置及条件 Bean 扩展 |
 | 2026-11-04 | 第七批联合回归 | Codex | `cubo-starter 5f68f2a` | 26 份新报告合计 236/236，0 失败、0 错误、0 跳过 | 新增 22 项；完成 16、部分完成 1、暂缓 1、待处理 52；质量门禁和运行边界见第七批说明 |
+| 2026-11-09 | P1-10 | Codex | `arco-processor d694989` | 真实 javac 增量生成与 ServiceLoader 调用 4/4 | 已完成；保留手工及已有实现合并、多接口 provider；历史测试编译缺口仍隔离 |
+| 2026-11-09 | P1-15 | Codex | `blen-kernel 98f1d43` | 内置 SPI 与真实运行编译 9/9；clean 后旧资源无残留 | 已完成；修正资源及必要 JDK 17 编译兼容，业务 SPI 与 Spring 扩展保留 |
+| 2026-11-09 | P1-07 | Codex | `blen-kernel 37c7b7a` | 受控 OS 边界与公开选址 API、Launcher/Spring 规则覆盖 19/19 | 已完成；无固定网段偏好，显式配置生效，无匹配时明确失败 |
+| 2026-11-09 | 第八批联合回归 | Codex | `arco-processor d694989` / `blen-kernel 37c7b7a` | 29 份新报告合计 268/268，0 失败、0 错误、0 跳过 | 新增 32 项；完成 19、部分完成 1、暂缓 1、待处理 49；验收边界见第八批说明 |
