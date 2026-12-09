@@ -240,7 +240,7 @@ v5 的幂等 token 实现先查缓存再删除。其契约适合讨论一次性�
 
 本批同时启动 F02 的并行构建回归和 F03 的自动装配入口验证，保存两份报告即可进入批次 1。这两项的完整打包、增量编译验收在批次 2 勾选。
 
-- [ ] **F01 · 完善 · 固定父 POM 和 BOM，验证候选制品可消费**
+- [x] **F01 · 完善 · 固定父 POM 和 BOM，验证候选制品可消费**
 
   - **改动仓库**　`arco-meta/arco-supreme`、`arco-meta/arco-builder` 维护版本与构建基线；`blen-kernel`、`cubo-starter` 维护各自 BOM。
   - **依赖**　无清单前置项。准备仓库指定的 JDK 17 和可读写的测试制品仓库。
@@ -251,6 +251,26 @@ v5 的幂等 token 实现先查缓存再删除。其契约适合讨论一次性�
   - **改动仓库**　`cubo-starter-examples` 主改叶子样例和消费侧 CI；`blen-kernel` 提供 `blen-kernel-test`，`cubo-starter` 维护定向回归入口。
   - **依赖**　F01。
   - **验收**　使用独立 Maven 本地仓库和隔离的测试服务启动普通包名的 SSM 应用。检查预期测试类与非零用例数，临时改坏断言确认 CI 失败，恢复后确认通过并保存两次报告。参考 [Atom atom-kernel-test](../../../atom/gitlab/atom-kernel/atom-kernel-test)、[Atom atom-framework-guide](../../../atom/gitlab/atom-framework-guide)。
+
+#### 2027.2.28 实施记录
+
+| 项目 | 已取得的证据 | 验收状态 |
+|---|---|---|
+| F01 | 总仓库 `8fa61f6` 固定六个生产子仓库提交，使用 Wrapper 和 Temurin 17 构建 137 个候选 POM/JAR。两个空本地仓库各解析出 184 条相同坐标；消费端核对实际下载的框架 POM/JAR 来自候选仓库，SHA-256 与清单一致。 | 本地通过。 |
+| F04 | 独立 `example.consumer` 应用只直接依赖一个 Zeka starter，实际 HTTP 请求经 MyBatis 查询 H2。指定的 Surefire 用例通过；临时改坏结果断言后恰有一次断言失败，恢复后通过，红绿报告分别保留。另以普通 smoke 入口运行错误断言，进程退出码为 1；使用新的空仓库并直接从 Maven Central 解析第三方依赖，正常断言再次通过。 | 消费测试本地通过；examples 的托管工作流首跑待验证，保留复选框。 |
+
+在总仓库根目录复现以下命令。每次新的候选构建选一个新的 `OUT`，后续消费步骤共用该路径。可按需设置 `BATCH0_MIRROR_URL` 读取第三方 Maven 镜像。本地这次使用第三方缓存作文件镜像，生产者和每次验收的 Maven 本地仓库都从空目录开始。生产者跳过 Java 历史测试，F04 单独开启下游测试。 生产者构建成功，历史 PMD 分析仍会记录 `aktStatus is NULL`，本批未验收规则分析质量。
+
+```bash
+export JAVA_HOME="$(asdf where java)"
+batch_dir="$(mktemp -d)"
+make f01-stage OUT="$batch_dir" VERSION=2027.2.28
+make f01-verify OUT="$batch_dir" VERSION=2027.2.28
+make f04-smoke OUT="$batch_dir" VERSION=2027.2.28
+make f04-red-green OUT="$batch_dir" VERSION=2027.2.28
+```
+
+`manifest.json` 记录源码提交、构建环境和制品摘要。两份依赖树在 `resolve-{a,b}/run-*/tree.json`，坐标在各自的 `coordinates.txt`，红绿报告在 `red-green/run-*/{red,green}.xml`。CI 从固定的框架提交和当前待测 examples 提交检出源码，执行相同步骤并归档日志和报告。该基线及其子仓库提交在远端可检出后，便可验收托管任务。[消费工程](../../cubo-starter-examples/ci/ssm-consumer/pom.xml) · [执行入口](../../cubo-starter-examples/ci/batch0.py) · [CI 工作流](../../cubo-starter-examples/.github/workflows/batch0-consumer.yml)
 
 ### 批次 1 · 业务底座、字典与 MCP Server（2 项新增、9 项完善）
 

@@ -18,3 +18,17 @@ zeka-cli-build: ai-generate
 
 zeka-cli-test:
 	cd supports/zeka-cli && go test ./... && go vet ./...
+
+# 当前版本由发布父 POM 决定。OUT 可指向系统临时目录以保存不同批次的报告。
+OUT ?= $(CURDIR)/target/batch0
+BATCH0 = python3 cubo-starter-examples/ci/batch0.py --root "$(CURDIR)" --out "$(OUT)" $(if $(VERSION),--version "$(VERSION)")
+
+.PHONY: f01-stage f01-verify f04-smoke f04-red-green
+f01-stage:
+	$(BATCH0) stage
+f01-verify:
+	$(BATCH0) verify
+f04-smoke:
+	$(BATCH0) smoke
+f04-red-green:
+	$(BATCH0) red-green
