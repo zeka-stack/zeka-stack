@@ -1,6 +1,6 @@
 # Zeka Stack 业务工程规范
 
-适用版本：当前仓库 3.0.0-SNAPSHOT。维护日期：2026-10-23。
+适用版本：当前仓库 2027.2.28。维护日期：2026-12-09。
 
 这份文档约束 AI 使用 Zeka Stack 开发业务项目时的工程结构与代码写法。先读取业务项目自己的 `AGENTS.md`、POM、现有同类实现，再读取本规范和已选 starter 的 Skill。项目明确约定优先；遇到冲突说明证据，不静默拼接两套风格。
 
@@ -23,7 +23,7 @@
 <parent>
     <groupId>dev.dong4j</groupId>
     <artifactId>arco-business-parent</artifactId>
-    <version>3.0.0-SNAPSHOT</version>
+    <version>2027.2.28</version>
     <relativePath/>
 </parent>
 <dependencyManagement>
@@ -31,7 +31,7 @@
         <dependency>
             <groupId>dev.dong4j</groupId>
             <artifactId>cubo-boot-dependencies</artifactId>
-            <version>3.0.0-SNAPSHOT</version>
+            <version>2027.2.28</version>
             <type>pom</type>
             <scope>import</scope>
         </dependency>

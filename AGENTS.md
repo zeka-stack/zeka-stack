@@ -110,6 +110,8 @@ Maven 命令优先使用仓库内的 Maven Wrapper：
 
 ## Maven 与 SkillsJars 约定
 
+框架 Maven 版本统一使用 `YYYY.M.D`，月、日不补零，例如 `2027.2.28`。版本基线在 `arco-meta/arco-supreme/pom.xml` 的项目版本和 `global.version`。换版时同步固定的父版本引用，并为新版本追加 `outputTimestamp.<版本>`。总仓库及分层聚合 POM 继续使用 `hello.world`。
+
 - SkillsJars 的 `package` 阶段由组件父 POM 统一管理，不要在每个 starter POM 中重复添加插件。
 - starter 模块只维护自己的 `skills/<starter-artifact-id>/SKILL.md`。
 - `extract` 只解析当前 Maven 项目依赖图中的 JAR，以及 SkillsJars 插件自身 dependencies；不会扫描本地 `.m2` 的所有 JAR。
