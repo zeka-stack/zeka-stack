@@ -23,11 +23,15 @@ zeka-cli-test:
 OUT ?= $(CURDIR)/target/batch0
 BATCH0 = python3 cubo-starter-examples/ci/batch0.py --root "$(CURDIR)" --out "$(OUT)" $(if $(VERSION),--version "$(VERSION)")
 
-.PHONY: f01-stage f01-verify f04-smoke f04-red-green
+.PHONY: f01-stage f01-verify f02-parallel f03-autoconfig f04-smoke f04-red-green
 f01-stage:
 	$(BATCH0) stage
 f01-verify:
 	$(BATCH0) verify
+f02-parallel:
+	$(BATCH0) parallel
+f03-autoconfig:
+	$(BATCH0) autoconfig
 f04-smoke:
 	$(BATCH0) smoke
 f04-red-green:
