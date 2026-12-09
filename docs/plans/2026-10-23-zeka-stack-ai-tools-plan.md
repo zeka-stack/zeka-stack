@@ -4,7 +4,8 @@
 
 ## 目标与验收
 
-让开发者通过 AI 生成可读、符合框架约定的业务项目。AI 必须先理解已存在的封装，再生成 Controller、Service、DAO、Form、DTO、PO 与 Converter，不得自行发明响应模型、异常体系、配置属性或组件 API。
+让开发者通过 AI 生成可读、符合框架约定的业务项目。AI 必须先理解已存在的封装，再生成 Controller、Service、DAO、Form、DTO、PO 与
+Converter，不得自行发明响应模型、异常体系、配置属性或组件 API。
 
 验收围绕完整使用路径：
 
@@ -23,7 +24,8 @@
 - https://github.com/ant-design/ant-design-cli
 - https://ant.design/docs/react/mcp/
 
-Ant Design 将 For Agents、设计语言、Markdown 文档、Skills 和离线 CLI/MCP 连接起来。CLI 提供组件查询、示例、设计语言及项目检查；MCP 复用 CLI 数据，提供 8 个查询工具与 2 个提示模板。可借鉴的是共享内容来源和明确的 Agent 使用顺序。
+Ant Design 将 For Agents、设计语言、Markdown 文档、Skills 和离线 CLI/MCP 连接起来。CLI 提供组件查询、示例、设计语言及项目检查；MCP 复用 CLI 数据，提供
+8 个查询工具与 2 个提示模板。可借鉴的是共享内容来源和明确的 Agent 使用顺序。
 
 Zeka Stack 的核心上下文是后端工程语言，因此对应的规范命名为 `arch.md`。除了 API 查询，还必须约束职责边界、继承体系、对象转换、校验、事务和已有工具的使用。
 
@@ -37,16 +39,17 @@ Zeka Stack 的核心上下文是后端工程语言，因此对应的规范命名
 
 ## 交付结构
 
-| 通道 | 内容 | 维护位置 |
-| --- | --- | --- |
-| For Agents | 可复制提示词、接入流程、业务项目 AGENTS 模板 | `zeka-stack.github.io/ai/` |
-| 工程语言 | 分层、编码范式、封装选用、反模式、验证要求 | 根目录 `arch.md` |
-| LLMs.txt | 索引、全文与页面 Markdown，配置站点域名 | 文档站插件与生成资产 |
-| 业务 Skill | 从需求到业务模块的执行流程 | `supports/skills/zeka-stack-business-dev/` |
-| 组件 Skill | 依赖、选型、配置、Bean、扩展与限制 | 各 starter 的 `skills/<artifactId>/SKILL.md` |
-| CLI / MCP | 单二进制和共享离线知识库 | `supports/zeka-cli/` |
+| 通道       | 内容                                         | 维护位置                                     |
+|------------|----------------------------------------------|----------------------------------------------|
+| For Agents | 可复制提示词、接入流程、业务项目 AGENTS 模板 | `zeka-stack.github.io/ai/`                   |
+| 工程语言   | 分层、编码范式、封装选用、反模式、验证要求   | 根目录 `arch.md`                             |
+| LLMs.txt   | 索引、全文与页面 Markdown，配置站点域名      | 文档站插件与生成资产                         |
+| 业务 Skill | 从需求到业务模块的执行流程                   | `supports/skills/zeka-stack-business-dev/`   |
+| 组件 Skill | 依赖、选型、配置、Bean、扩展与限制           | 各 starter 的 `skills/<artifactId>/SKILL.md` |
+| CLI / MCP  | 单二进制和共享离线知识库                     | `supports/zeka-cli/`                         |
 
-根目录 `arch.md` 是唯一维护源，生成脚本同步到 CLI 内嵌资源与文档站公开文件。业务 Skill、组件 Skill 直接从源目录打包进 CLI。元数据生成必须确定性执行，并支持 `--check` 检测过期副本。
+根目录 `arch.md` 是唯一维护源，生成脚本同步到 CLI 内嵌资源与文档站公开文件。业务 Skill、组件 Skill 直接从源目录打包进 CLI。元数据生成必须确定性执行，并支持
+`--check` 检测过期副本。
 
 ## 工程语言内容
 
@@ -65,33 +68,36 @@ Zeka Stack 的核心上下文是后端工程语言，因此对应的规范命名
 
 CLI 命令：
 
-| 命令 | 行为 |
-| --- | --- |
-| `list` / `info <starter>` | starter 清单、依赖、配置与来源 |
-| `doc <starter>` / `arch` / `demo` | 自包含 Skill、工程规范、业务范例 |
-| `search <keyword>` | 查询可复用类型与工具，返回来源 |
-| `usage <dir>` | 扫描 POM 中的 Zeka 依赖与已有类型使用 |
-| `doctor <dir>` | 只读检查父 POM、依赖、包前缀、技术栈选择 |
-| `lint <dir>` | 提示字段注入、裸 BaseMapper、控制层直连 Mapper 等常见反模式 |
-| `skills extract --dir <dir>` | 导出内嵌 Skills；默认不覆盖不同内容 |
-| `setup --client ...` | 输出客户端配置与接入指引，不改全局配置 |
-| `mcp` | 以 stdio 启动 MCP Server |
+| 命令                              | 行为                                                        |
+|-----------------------------------|-------------------------------------------------------------|
+| `list` / `info <starter>`         | starter 清单、依赖、配置与来源                              |
+| `doc <starter>` / `arch` / `demo` | 自包含 Skill、工程规范、业务范例                            |
+| `search <keyword>`                | 查询可复用类型与工具，返回来源                              |
+| `usage <dir>`                     | 扫描 POM 中的 Zeka 依赖与已有类型使用                       |
+| `doctor <dir>`                    | 只读检查父 POM、依赖、包前缀、技术栈选择                    |
+| `lint <dir>`                      | 提示字段注入、裸 BaseMapper、控制层直连 Mapper 等常见反模式 |
+| `skills extract --dir <dir>`      | 导出内嵌 Skills；默认不覆盖不同内容                         |
+| `setup --client ...`              | 输出客户端配置与接入指引，不改全局配置                      |
+| `mcp`                             | 以 stdio 启动 MCP Server                                    |
 
-MCP tools：`zeka_list`、`zeka_info`、`zeka_doc`、`zeka_arch`、`zeka_demo`、`zeka_search`、`zeka_doctor`、`zeka_usage`、`zeka_lint`。Prompts：`zeka-expert`、`zeka-module-generator`。Resource：`zeka://arch.md`。
+MCP tools：`zeka_list`、`zeka_info`、`zeka_doc`、`zeka_arch`、`zeka_demo`、`zeka_search`、`zeka_doctor`、`zeka_usage`、`zeka_lint`。Prompts：
+`zeka-expert`、`zeka-module-generator`。Resource：`zeka://arch.md`。
 
-检查器是静态启发式检查，输出规则编号、文件、行号、原因和建议；不声称替代 Java 编译、语义分析或 Spring 上下文测试。MCP 项目检查通过启动参数限定工作区；返回发现项，不执行构建、SQL、网络请求或代码修改。
+检查器是静态启发式检查，输出规则编号、文件、行号、原因和建议；不声称替代 Java 编译、语义分析或 Spring 上下文测试。MCP
+项目检查通过启动参数限定工作区；返回发现项，不执行构建、SQL、网络请求或代码修改。
 
-元数据包含 schema 版本、框架版本、各来源哈希、starter artifactId / Maven 依赖 / 配置来源 / Skill，以及可复用 Java 类型的包名、说明、方法签名与源码路径。只采集源码元数据，不依赖可能过期的 `target/classes` 作为唯一依据。
+元数据包含 schema 版本、框架版本、各来源哈希、starter artifactId / Maven 依赖 / 配置来源 / Skill，以及可复用 Java
+类型的包名、说明、方法签名与源码路径。只采集源码元数据，不依赖可能过期的 `target/classes` 作为唯一依据。
 
 ## 已知不一致与修正方向
 
-| 位置 | 问题 | 修正 |
-| --- | --- | --- |
-| MyBatis Skill | 使用裸 BaseMapper、字段注入、重复时间字段 | 改为 Zeka 持久层基类和构造注入 |
-| REST Servlet Skill | 引用不存在的 ResultCodeEnum | 改为 BaseCodes 并补自动包装和包前缀条件 |
-| Messaging 文档 | send、topics、序列化接口及属性与实现不符 | 按 MessagingTemplate、UnifiedMessage、topic/groupId 修正 |
-| Dict 文档 | 表名、URL、配置项与源码不符 | 使用 sys_dict_*、/dicts、真实 DictProperties |
-| 快速开始 | 引用 packaging=pom 的聚合 artifact | 使用可依赖 starter，修正目录和分层结构 |
+| 位置               | 问题                                      | 修正                                                     |
+|--------------------|-------------------------------------------|----------------------------------------------------------|
+| MyBatis Skill      | 使用裸 BaseMapper、字段注入、重复时间字段 | 改为 Zeka 持久层基类和构造注入                           |
+| REST Servlet Skill | 引用不存在的 ResultCodeEnum               | 改为 BaseCodes 并补自动包装和包前缀条件                  |
+| Messaging 文档     | send、topics、序列化接口及属性与实现不符  | 按 MessagingTemplate、UnifiedMessage、topic/groupId 修正 |
+| Dict 文档          | 表名、URL、配置项与源码不符               | 使用 sys_dict_*、/dicts、真实 DictProperties             |
+| 快速开始           | 引用 packaging=pom 的聚合 artifact        | 使用可依赖 starter，修正目录和分层结构                   |
 
 进一步扫描发现的问题记录在审计报告，不顺手重构运行时代码或覆盖用户已有修改。
 

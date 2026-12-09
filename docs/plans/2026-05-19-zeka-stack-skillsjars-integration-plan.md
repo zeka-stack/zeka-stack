@@ -56,17 +56,17 @@ SkillsJars 文档中已经给出 Spring AI 场景：自定义 Agent 可以从 cl
 
 首批建议覆盖：
 
-| 组件                           | 优先级 | 原因                                       |
-|------------------------------|-----|------------------------------------------|
-| `cubo-rest-spring-boot`      | P0  | REST 规范、统一响应、异常处理、参数校验最容易被 AI 写偏         |
-| `cubo-mybatis-spring-boot`   | P0  | 数据访问层规则多，适合沉淀生成约束和常见坑                    |
-| `cubo-openapi-spring-boot`   | P1  | 关系到 AI Consumable Backend Contract 的后续方向 |
-| `cubo-endpoint-spring-boot`  | P1  | 关系到运行时诊断、健康检查和 AI Ops                    |
-| `cubo-messaging-spring-boot` | P1  | Kafka / RocketMQ 分支多，需要明确选型和配置边界         |
-| `cubo-launcher-spring-boot`  | P2  | 启动入口和环境装配重要，但可在基础模式跑通后再做                 |
-| `cubo-logsystem-spring-boot` | P2  | 与 AI Ops 相关，但需要先整理日志语义和示例                |
-| `cubo-dict-spring-boot`      | P2  | 可后续作为业务支撑型 Starter 补充                    |
-| `cubo-combiner-spring-boot`  | P2  | 更适合作为聚合 Skill，而不是首批单点 PoC                |
+| 组件                         | 优先级 | 原因                                                    |
+|------------------------------|--------|---------------------------------------------------------|
+| `cubo-rest-spring-boot`      | P0     | REST 规范、统一响应、异常处理、参数校验最容易被 AI 写偏 |
+| `cubo-mybatis-spring-boot`   | P0     | 数据访问层规则多，适合沉淀生成约束和常见坑              |
+| `cubo-openapi-spring-boot`   | P1     | 关系到 AI Consumable Backend Contract 的后续方向        |
+| `cubo-endpoint-spring-boot`  | P1     | 关系到运行时诊断、健康检查和 AI Ops                     |
+| `cubo-messaging-spring-boot` | P1     | Kafka / RocketMQ 分支多，需要明确选型和配置边界         |
+| `cubo-launcher-spring-boot`  | P2     | 启动入口和环境装配重要，但可在基础模式跑通后再做        |
+| `cubo-logsystem-spring-boot` | P2     | 与 AI Ops 相关，但需要先整理日志语义和示例              |
+| `cubo-dict-spring-boot`      | P2     | 可后续作为业务支撑型 Starter 补充                       |
+| `cubo-combiner-spring-boot`  | P2     | 更适合作为聚合 Skill，而不是首批单点 PoC                |
 
 ## 目录规范
 
@@ -287,12 +287,12 @@ cubo-starter/
 
 不同 AI 工具可以使用不同目录：
 
-| 工具               | 推荐目录                            |
-|------------------|---------------------------------|
+| 工具             | 推荐目录                               |
+|------------------|----------------------------------------|
 | Codex            | `.codex/skills` 或用户全局 skills 目录 |
-| Claude Code      | `.claude/skills`                |
-| Kiro             | `.kiro/skills`                  |
-| Cursor / Copilot | 视具体支持能力决定                       |
+| Claude Code      | `.claude/skills`                       |
+| Kiro             | `.kiro/skills`                         |
+| Cursor / Copilot | 视具体支持能力决定                     |
 
 使用方项目的 `AGENTS.md` 可以增加约定：在开始开发前执行 Skill 抽取命令，保证 AI 工具拿到当前依赖版本对应的 Zeka Stack 组件说明。
 
