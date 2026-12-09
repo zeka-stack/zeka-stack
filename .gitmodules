@@ -67,9 +67,6 @@
 [submodule "supports"]
 	path = supports
 	url = git@github.com:zeka-stack/supports.git
-[submodule "zeka-idea-plugin"]
-	path = zeka-idea-plugin
-	url = git@github.com:zeka-stack/zeka-idea-plugin.git
 [submodule "zeka-stack.github.io"]
 	path = zeka-stack.github.io
 	url = git@github.com:zeka-stack/zeka-stack.github.io.git

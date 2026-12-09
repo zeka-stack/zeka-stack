@@ -19,8 +19,9 @@ Zeka Stack 是一个多模块、子仓库组合的 Java 工程体系：
 - `domi-suite/`、`eiko-orch/`、`felo-space/`：业务与中间件扩展层。
 - `supports/`：公共脚本、资源、辅助工具和仓库级 Agent Skills。
 - `docs/plans/`：架构规划、方案评估和阶段性设计文档。
-- `zeka-idea-plugin/`：IDEA 插件与相关 AI 能力探索。
 - `zeka-stack.github.io/`：文档站点。
+- IDEA 插件已移出本仓库，独立仓库是 `zeka-stack/zeka-idea-plugin`，本机目录是
+  `/Users/dong4j/Developer/0.Worker/opensource/idea/zeka-idea-plugin`。
 
 初始化或更新子仓库时使用：
 
