@@ -246,7 +246,7 @@ v5 的幂等 token 实现先查缓存再删除。其契约适合讨论一次性�
   - **依赖**　无清单前置项。准备仓库指定的 JDK 17 和可读写的测试制品仓库。
   - **验收**　从空 Maven 本地仓库发布并解析同一组候选版本。另建普通业务包名的消费项目，仅声明 BOM 和所选 starter，连续两次解析得到相同的关键依赖版本，保存依赖树。参考 [Atom atom-project-dependencies](../../../atom/gitlab/atom-framework-builder/atom-project-dependencies)、[v5 fkh-framework-build](../../../fkh-stack/v5-framework-all/ability/fkh-framework-build)。
 
-- [ ] **F04 · 完善 · 让下游样例真正进入 CI**
+- [x] **F04 · 完善 · 让下游样例真正进入 CI**
 
   - **改动仓库**　`cubo-starter-examples` 主改叶子样例和消费侧 CI；`blen-kernel` 提供 `blen-kernel-test`，`cubo-starter` 维护定向回归入口。
   - **依赖**　F01。
@@ -257,7 +257,7 @@ v5 的幂等 token 实现先查缓存再删除。其契约适合讨论一次性�
 | 项目 | 已取得的证据 | 验收状态 |
 |---|---|---|
 | F01 | 总仓库 `8fa61f6` 固定六个生产子仓库提交，使用 Wrapper 和 Temurin 17 构建 137 个候选 POM/JAR。两个空本地仓库各解析出 184 条相同坐标；消费端核对实际下载的框架 POM/JAR 来自候选仓库，SHA-256 与清单一致。 | 本地通过。 |
-| F04 | 独立 `example.consumer` 应用只直接依赖一个 Zeka starter，实际 HTTP 请求经 MyBatis 查询 H2。指定的 Surefire 用例通过；临时改坏结果断言后恰有一次断言失败，恢复后通过，红绿报告分别保留。另以普通 smoke 入口运行错误断言，进程退出码为 1；使用新的空仓库并直接从 Maven Central 解析第三方依赖，正常断言再次通过。 | 消费测试本地通过；examples 的托管工作流首跑待验证，保留复选框。 |
+| F04 | 独立 `example.consumer` 应用只直接依赖一个 Zeka starter，实际 HTTP 请求经 MyBatis 查询 H2。指定的 Surefire 用例通过；临时改坏结果断言后恰有一次断言失败，恢复后通过，红绿报告分别保留。另以普通 smoke 入口运行错误断言，进程退出码为 1；使用新的空仓库并直接从 Maven Central 解析第三方依赖，正常断言再次通过。 | 本地与 GitHub Actions 均通过。2026-12-09，托管任务首次运行耗时 4 分 28 秒。[运行 #1](https://github.com/zeka-stack/cubo-starter-examples/actions/runs/48327897147) |
 
 在总仓库根目录复现以下命令。每次新的候选构建选一个新的 `OUT`，后续消费步骤共用该路径。可按需设置 `BATCH0_MIRROR_URL` 读取第三方 Maven 镜像。本地这次使用第三方缓存作文件镜像，生产者和每次验收的 Maven 本地仓库都从空目录开始。生产者跳过 Java 历史测试，F04 单独开启下游测试。 生产者构建成功，历史 PMD 分析仍会记录 `aktStatus is NULL`，本批未验收规则分析质量。
 
@@ -270,7 +270,9 @@ make f04-smoke OUT="$batch_dir" VERSION=2027.2.28
 make f04-red-green OUT="$batch_dir" VERSION=2027.2.28
 ```
 
-`manifest.json` 记录源码提交、构建环境和制品摘要。两份依赖树在 `resolve-{a,b}/run-*/tree.json`，坐标在各自的 `coordinates.txt`，红绿报告在 `red-green/run-*/{red,green}.xml`。CI 从固定的框架提交和当前待测 examples 提交检出源码，执行相同步骤并归档日志和报告。该基线及其子仓库提交在远端可检出后，便可验收托管任务。[消费工程](../../cubo-starter-examples/ci/ssm-consumer/pom.xml) · [执行入口](../../cubo-starter-examples/ci/batch0.py) · [CI 工作流](../../cubo-starter-examples/.github/workflows/batch0-consumer.yml)
+`manifest.json` 记录源码提交、构建环境和制品摘要。两份依赖树在 `resolve-{a,b}/run-*/tree.json`，坐标在各自的 `coordinates.txt`，红绿报告在 `red-green/run-*/{red,green}.xml`。CI 从固定的框架提交和当前待测 examples 提交检出源码，执行相同步骤并归档日志和报告。本次托管任务从验收分支检出 examples 提交 `dcec0be`，公开基线 `b67d47d` 的六个生产子仓库 SHA 与本地 `8fa61f6` 完全一致。[消费工程](../../cubo-starter-examples/ci/ssm-consumer/pom.xml) · [执行入口](../../cubo-starter-examples/ci/batch0.py) · [CI 工作流](../../cubo-starter-examples/.github/workflows/batch0-consumer.yml)
+
+已下载并核对远端归档：清单记录 137 个候选制品，两次解析的 184 条坐标逐字节一致，其中 29 条属于 Zeka。三份 Surefire XML 各执行一次 `SsmConsumerSmokeTest.servesDatabaseProbe`。普通测试和恢复后的测试均通过，故意改坏断言的测试按预期产生一次 `AssertionFailedError`，错误数和跳过数均为零。[远端测试归档](https://github.com/zeka-stack/cubo-starter-examples/actions/runs/48327897147/artifacts/16295399994)
 
 ### 批次 1 · 业务底座、字典与 MCP Server（2 项新增、9 项完善）
 
