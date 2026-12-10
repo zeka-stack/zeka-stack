@@ -74,7 +74,7 @@
 | T06 Reactive Web | rest 的 Reactive 错误处理 | auth 有 Reactor 客户端，rest 未单列 Reactive starter | cubo-rest-reactive、endpoint-reactive 已有模块；Servlet 身份入口不能直接推定覆盖 Reactive | 完善 · 2 · 现有 Reactive starter 与对应叶子示例 | K03、F04 | 只引入 Reactive 依赖启动；并发请求的身份与错误响应可区分；依赖树不要求 Servlet 容器 |
 | T07 独立认证接入、租户与权限策略 | security、rest | auth 的 Servlet/Reactor、security、Sa-Token | K03 提供可信身份，应用仍负责接口授权；domi-auth 为服务目录 | 暂缓 · 候选 · Cubo 可选认证适配；独立发证见 B02 | 确认第二种身份提供方或第二种 Web 栈的真实消费项目 | 现有 JWT 应用无需迁移；新适配端同样通过未登录、租户隔离、权限拒绝和业务 Bean 覆盖用例 |
 | D01 持久化与多租户 | mybatis | mybatis | cubo-mybatis，含 MyBatis-Plus、Druid、实体填充、加密及租户示例 | 完善 · 1 · MyBatis 与 examples | F04、K03；涉及历史数据时复核 P0-04/05/06 | MySQL 完成增改查及分页；租户样例隔离两组数据；现有敏感字段读写和全表写保护回归通过 |
-| D02 数据库版本迁移 | — | flyway；模板和数据平台均显式引入 | 字典有 init.sql，supports API 有 DDL，尚缺共同的升级验证路径 | 新增 · 1 · examples 的 Flyway 迁移样板，沿用 Boot 配置 | D01、明确由消费方管理的 schema | 空库建表；同版本重启不重复插入；上一版本数据升级后可查询；失败迁移使验收任务失败 |
+| D02 数据库版本迁移 | BOM 管理 flyway-core | flyway；模板和数据平台均显式引入 | 字典示例提供 MySQL 版本化迁移，已验收旧库接管 | 新增 · 1 · examples 的 Flyway 迁移样板，沿用 Boot 配置 | D01、明确由消费方管理的 schema | 空库建表；同版本重启不重复插入；上一版本数据升级后可查询；失败迁移使验收任务失败 |
 | D03 数据字典 | — | business-system 内有字典类型、数据与缓存 | cubo-dict 已有类型、值、查询/刷新、内存及关闭缓存实现，无独立示例 | 完善 · 1 · Dict 与新增叶子示例 | D01、D02、T02 | 预置字典能经 HTTP 查到；特定类型与全部查询均有断言；授权刷新后读到更新，匿名管理请求被拒绝；关闭预热时不查库 |
 | D04 通用缓存与多实例失效 | cache | cache，含 JetCache、Redis、Caffeine、锁等 | eiko-jetcache 为目录；Dict 已有 DictionaryCache 扩展点 | 新增 · 2 · eiko-jetcache 提供中间件接入，字典适配按需引入 | D03、Redis 测试实例；只启用 Eiko 中本次需要的子模块 | 双实例 A 更新后 B 在约定失效时限内读到新值；验证 TTL 和 Redis 中断时的既定策略；memory 模式不依赖 Redis |
 | D05 动态数据源 | mybatis 的数据源初始化 | dynamic-datasource 主要以依赖组合提供 | 已有 MyBatis multiple 样例目录及租户样例，实际运行时切库仍待验证 | 暂缓 · 候选 · 先在 MyBatis 示例验证路由 | 同一应用有两套物理库且需要运行时选择 | 两库同名表读写正确；事务内切换被明确处理；连接归还后下一请求无路由残留 |
@@ -344,11 +344,12 @@ make -k -j3 k01-contract k03-identity t01-launcher OUT="$batch_dir" VERSION=2027
   - **依赖**　F04、T02、D01。
   - **验收**　分别导出两个应用的依赖树。基础应用无数据源可启动，SSM 应用完成一次数据库读写；两者都能在未配置 Redis、MQ 和模型密钥时启动。参考 [v5 fkh-enhance-starter](../../../fkh-stack/v5-framework-all/coffee/fkh-enhance-starter)、[Atom atom-template-server](../../../atom/gitlab/atom-template/atom-template-server)。
 
-- [ ] **D02 · 新增 · 为消费项目补 Flyway 迁移样板**
+- [x] **D02 · 新增 · 为消费项目补 Flyway 迁移样板**
 
   - **改动仓库**　`cubo-starter-examples`，在 Dict 叶子样例放版本化迁移脚本及测试；表结构参照 `cubo-starter` 的字典 SQL。
   - **依赖**　D01；明确样例数据库由消费方迁移。
   - **验收**　在 MySQL 上分别验证空库启动、同版本重启、带历史数据的旧库升级；核对数据保留且不重复。加入错误迁移脚本时验证任务必须失败。参考 [Atom atom-flyway-spring-boot](../../../atom/gitlab/atom-extension/atom-flyway-spring-boot)、[Atom atom-flyway-spring-sample](../../../atom/gitlab/atom-framework-guide/atom-flyway-spring-sample)。
+  - **通过 · 2026-12-10**　MySQL 8.4.13 上，空库执行两个小写 `v` 脚本，同库重启没有重复数据。旧库只执行补数脚本，通过 HTTP 读回用户改过的“等待财务确认”和自定义选项“人工复核”。错误迁移使应用退出码为 1，将坏脚本注入工程副本时验收命令退出码为 2。4 个 MySQL 用例及随后复跑的 4 个 H2 用例全部通过。[实测记录](reports/2026-12-10-batch1/d02.md) · [8 个用例的结果](reports/2026-12-10-batch1/d02.xml)
 
 - [ ] **D03 · 完善 · 增加可运行的字典业务样例**
 

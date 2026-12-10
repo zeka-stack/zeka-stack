@@ -1,0 +1,15 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuites name="D02" tests="8">
+  <testsuite name="example.dictionary.DictionaryMcpQueryTest" tests="4" time="6.747" errors="0" failures="0" skipped="0">
+    <testcase name="readsCommittedDictionaryThroughHttpAndMcp" classname="example.dictionary.DictionaryMcpQueryTest" time="1.571" />
+    <testcase name="invalidatesOldAndNewTypesOnMoveAndBatchDelete" classname="example.dictionary.DictionaryMcpQueryTest" time="0.041" />
+    <testcase name="documentsDictionaryOptionsAndAccessResponses" classname="example.dictionary.DictionaryMcpQueryTest" time="0.617" />
+    <testcase name="requiresIdentityAndReadPermission" classname="example.dictionary.DictionaryMcpQueryTest" time="0.053" />
+  </testsuite>
+  <testsuite name="example.dictionary.DictionaryMySqlMigrationTest" tests="4" time="16.304" errors="0" failures="0" skipped="0">
+    <testcase name="exitsWithFailureForBrokenMigration(Path)" classname="example.dictionary.DictionaryMySqlMigrationTest" time="4.973" />
+    <testcase name="restartsAgainstSameDatabase" classname="example.dictionary.DictionaryMySqlMigrationTest" time="9.187" />
+    <testcase name="initializesEmptyDatabase" classname="example.dictionary.DictionaryMySqlMigrationTest" time="1.167" />
+    <testcase name="upgradesLegacyDatabaseWithoutOverwritingUserValues" classname="example.dictionary.DictionaryMySqlMigrationTest" time="0.951" />
+  </testsuite>
+</testsuites>
