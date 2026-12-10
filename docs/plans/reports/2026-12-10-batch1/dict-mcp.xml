@@ -1,0 +1,20 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuites name="字典更新与业务 MCP" tests="11">
+  <testsuite name="dev.dong4j.zeka.starter.dict.autoconfigure.DictionaryCacheWiringRegressionTest" tests="7" errors="0" failures="0" skipped="0" time="1.702">
+    <testcase name="customCacheReceivesPreloadedData" classname="dev.dong4j.zeka.starter.dict.autoconfigure.DictionaryCacheWiringRegressionTest" time="0.63" />
+    <testcase name="noneCacheSkipsPreloadQueries" classname="dev.dong4j.zeka.starter.dict.autoconfigure.DictionaryCacheWiringRegressionTest" time="0.041" />
+    <testcase name="componentCanBeDisabled" classname="dev.dong4j.zeka.starter.dict.autoconfigure.DictionaryCacheWiringRegressionTest" time="0.007" />
+    <testcase name="defaultConfigurationCreatesMemoryCache" classname="dev.dong4j.zeka.starter.dict.autoconfigure.DictionaryCacheWiringRegressionTest" time="0.024" />
+    <testcase name="defaultPreloadActuallyPopulatesCache" classname="dev.dong4j.zeka.starter.dict.autoconfigure.DictionaryCacheWiringRegressionTest" time="0.034" />
+    <testcase name="explicitMemoryAndPreloadPopulateCache" classname="dev.dong4j.zeka.starter.dict.autoconfigure.DictionaryCacheWiringRegressionTest" time="0.025" />
+    <testcase name="preloadCanBeDisabled" classname="dev.dong4j.zeka.starter.dict.autoconfigure.DictionaryCacheWiringRegressionTest" time="0.02" />
+  </testsuite>
+  <testsuite name="example.dictionary.DictionaryMcpQueryTest" tests="3" errors="0" failures="0" skipped="0" time="3.985">
+    <testcase name="readsCommittedDictionaryThroughHttpAndMcp" classname="example.dictionary.DictionaryMcpQueryTest" time="0.805" />
+    <testcase name="invalidatesOldAndNewTypesOnMoveAndBatchDelete" classname="example.dictionary.DictionaryMcpQueryTest" time="0.035" />
+    <testcase name="requiresIdentityAndReadPermission" classname="example.dictionary.DictionaryMcpQueryTest" time="0.016" />
+  </testsuite>
+  <testsuite name="example.project.ProjectMcpQueryTest" tests="1" errors="0" failures="0" skipped="0" time="6.287">
+    <testcase name="returnsSameProjectPageAsHttp" classname="example.project.ProjectMcpQueryTest" time="1.67" />
+  </testsuite>
+</testsuites>

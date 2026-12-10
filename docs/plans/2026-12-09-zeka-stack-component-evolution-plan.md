@@ -368,6 +368,8 @@ make -k -j3 k01-contract k03-identity t01-launcher OUT="$batch_dir" VERSION=2027
   - **依赖**　K03、D03、T03；先在 F01 的 BOM 上验证一种传输。
   - **验收**　标准客户端完成握手、工具发现和调用，字典与项目分页结果分别与 HTTP 样本一致；匿名调用受限工具被拒绝，刷新/清空方法不能被发现或调用。样例无需模型密钥，普通 SSM 的依赖树不引入 MCP。参考 [Atom atom-mcp-spring-boot](../../../atom/gitlab/atom-extension/atom-mcp-spring-boot)、[Atom atom-mcp-spring-boot-sample](../../../atom/gitlab/atom-framework-guide/atom-mcp-spring-boot-sample)。
 
+  - **本地实现 · 2026-12-10**　可选 Servlet starter 已实测标准客户端握手、工具发现、身份检查与业务授权；字典 H2 样例和历史项目分页测试配置分别对照了实际 HTTP 数据。普通 SSM 依赖树中没有 MCP 或 Spring AI。正式发布及原计划中的 T03 契约归档仍待完成。[源码对照与本地结果](2026-12-10-dict-mcp-source-comparison.md)
+
 - [ ] **F07 · 完善 · 随新制品发布自包含 Skill 和开发期知识**
 
   - **改动仓库**　`cubo-starter` 的具体 starter 维护 Skill；`supports` 更新 zeka-cli 知识源；`zeka-stack.github.io` 接收生成的站点内容。
