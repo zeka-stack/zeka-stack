@@ -75,8 +75,8 @@
 | T07 独立认证接入、租户与权限策略 | security、rest | auth 的 Servlet/Reactor、security、Sa-Token | K03 提供可信身份，应用仍负责接口授权；domi-auth 为服务目录 | 暂缓 · 候选 · Cubo 可选认证适配；独立发证见 B02 | 确认第二种身份提供方或第二种 Web 栈的真实消费项目 | 现有 JWT 应用无需迁移；新适配端同样通过未登录、租户隔离、权限拒绝和业务 Bean 覆盖用例 |
 | D01 持久化与多租户 | mybatis | mybatis | cubo-mybatis，含 MyBatis-Plus、Druid、实体填充、加密及租户示例 | 完善 · 1 · MyBatis 与 examples | F04、K03；涉及历史数据时复核 P0-04/05/06 | MySQL 完成增改查及分页；租户样例隔离两组数据；现有敏感字段读写和全表写保护回归通过 |
 | D02 数据库版本迁移 | BOM 管理 flyway-core | flyway；模板和数据平台均显式引入 | 字典示例提供 MySQL 版本化迁移，已验收旧库接管 | 新增 · 1 · examples 的 Flyway 迁移样板，沿用 Boot 配置 | D01、明确由消费方管理的 schema | 空库建表；同版本重启不重复插入；上一版本数据升级后可查询；失败迁移使验收任务失败 |
-| D03 数据字典 | — | business-system 内有字典类型、数据与缓存 | cubo-dict 已有类型、值、查询/刷新、内存及关闭缓存实现，无独立示例 | 完善 · 1 · Dict 与新增叶子示例 | D01、D02、T02 | 预置字典能经 HTTP 查到；特定类型与全部查询均有断言；授权刷新后读到更新，匿名管理请求被拒绝；关闭预热时不查库 |
-| D04 通用缓存与多实例失效 | cache | cache，含 JetCache、Redis、Caffeine、锁等 | eiko-jetcache 为目录；Dict 已有 DictionaryCache 扩展点 | 新增 · 2 · eiko-jetcache 提供中间件接入，字典适配按需引入 | D03、Redis 测试实例；只启用 Eiko 中本次需要的子模块 | 双实例 A 更新后 B 在约定失效时限内读到新值；验证 TTL 和 Redis 中断时的既定策略；memory 模式不依赖 Redis |
+| D03 数据字典 | — | business-system 内有字典类型、数据与缓存 | cubo-dict 已有类型、值、查询/刷新、内存及关闭缓存实现，独立字典示例已完成 HTTP 和无预热验收 | 完善 · 1 · Dict 与新增叶子示例 | D01、D02、T02 | 预置字典能经 HTTP 查到；特定类型与全部查询均有断言；授权刷新后读到更新，匿名管理请求被拒绝；关闭预热时不查库 |
+| D04 通用缓存与多实例失效 | cache | cache，含 JetCache、Redis、Caffeine、锁等 | eiko-jetcache 已提供可选的 Redis 公共字典缓存 | 新增 · 2 · eiko-jetcache 提供中间件接入，字典适配按需引入 | D03、Redis 测试实例；只启用 Eiko 中本次需要的子模块 | 双实例 A 更新后 B 在约定失效时限内读到新值；验证 TTL 和 Redis 中断时的既定策略；memory 模式不依赖 Redis |
 | D05 动态数据源 | mybatis 的数据源初始化 | dynamic-datasource 主要以依赖组合提供 | 已有 MyBatis multiple 样例目录及租户样例，实际运行时切库仍待验证 | 暂缓 · 候选 · 先在 MyBatis 示例验证路由 | 同一应用有两套物理库且需要运行时选择 | 两库同名表读写正确；事务内切换被明确处理；连接归还后下一请求无路由残留 |
 | D06 MongoDB | mongo | — | 无独立组件 | 暂缓 · 候选 · Cubo Mongo 适配 | 有文档型业务及真实索引需求 | 用业务文档验证写入、条件查询、索引及升级；原生 Boot 配置足够时交付示例 |
 | D07 Elasticsearch | es | — | 无独立检索组件 | 暂缓 · 候选 · Cubo 检索适配 | 有索引结构、重建窗口和查询样例 | 在目标集群创建及重建索引，代表性查询命中预期；失败可定位到文档或批次 |
@@ -351,11 +351,12 @@ make -k -j3 k01-contract k03-identity t01-launcher OUT="$batch_dir" VERSION=2027
   - **验收**　在 MySQL 上分别验证空库启动、同版本重启、带历史数据的旧库升级；核对数据保留且不重复。加入错误迁移脚本时验证任务必须失败。参考 [Atom atom-flyway-spring-boot](../../../atom/gitlab/atom-extension/atom-flyway-spring-boot)、[Atom atom-flyway-spring-sample](../../../atom/gitlab/atom-framework-guide/atom-flyway-spring-sample)。
   - **通过 · 2026-12-10**　MySQL 8.4.13 上，空库执行两个小写 `v` 脚本，同库重启没有重复数据。旧库只执行补数脚本，通过 HTTP 读回用户改过的“等待财务确认”和自定义选项“人工复核”。错误迁移使应用退出码为 1，将坏脚本注入工程副本时验收命令退出码为 2。4 个 MySQL 用例及随后复跑的 4 个 H2 用例全部通过。[实测记录](reports/2026-12-10-batch1/d02.md) · [8 个用例的结果](reports/2026-12-10-batch1/d02.xml)
 
-- [ ] **D03 · 完善 · 增加可运行的字典业务样例**
+- [x] **D03 · 完善 · 增加可运行的字典业务样例**
 
   - **改动仓库**　`cubo-starter-examples` 新增 Dict 叶子模块；组件接入问题归 `cubo-starter` 的 Dict 或 REST。
   - **依赖**　D01、D02、T02。
   - **验收**　通过 HTTP 核对单类型及全部字典查询；修改测试数据后，授权刷新能读到新值，匿名管理请求被拒绝；关闭预热时确认启动阶段未触发字典查询。参考 [Atom atom-business-system-spring-boot](../../../atom/gitlab/atom-extension-business/atom-business-system-spring-boot)。
+  - **通过 · 2026-12-10**　独立 MySQL 样例实测单类型与全部查询、外部改库后的授权刷新、匿名 401、只读角色 403。关闭预热时启动阶段字典 SELECT 为零；memory 和 none 均在无 Redis 客户端的应用中运行。[D03 实测记录](reports/2026-12-10-batch1/d03.md)
 
 - [x] **T03 · 完善 · 核对 OpenAPI 与真实业务响应**
 
@@ -430,11 +431,12 @@ make -k -j3 k01-contract k03-identity t01-launcher OUT="$batch_dir" VERSION=2027
   - **依赖**　K03、F04。
   - **验收**　仅选择 Reactive 依赖启动，检查依赖树不要求 Servlet 容器；并发发送两个不同身份的请求，断言各自的结果，并校验异常响应和管理端点行为。参考 [v5 fkh-rest-reactive](../../../fkh-stack/v5-framework-all/coffee/fkh-rest-spring-boot/fkh-rest-spring-boot-core/fkh-rest-reactive)、[Atom atom-auth-spring-boot](../../../atom/gitlab/atom-extension/atom-auth-spring-boot)。
 
-- [ ] **D04 · 新增 · 为多实例字典接入共享缓存**
+- [x] **D04 · 新增 · 为多实例字典接入共享缓存**
 
   - **改动仓库**　`eiko-orch/eiko-jetcache` 实现 Redis 接入，在选配模块适配 Dict；`cubo-starter-examples` 验证双实例；总仓库按需启用 Eiko 聚合入口。
   - **依赖**　D03；准备隔离 Redis，并为样例明确失效时限和中断策略。
   - **验收**　A 实例更新并刷新后，B 在约定时限内读到新值；断言 TTL 与 Redis 断连时的行为；仅选 memory 模式的应用无需 Redis 也能启动。参考 [v5 fkh-cache-spring-boot](../../../fkh-stack/v5-framework-all/coffee/fkh-cache-spring-boot)、[Atom atom-cache-spring-boot](../../../atom/gitlab/atom-extension/atom-cache-spring-boot)。
+  - **通过 · 2026-12-10**　两个独立 JVM 连接同一 MySQL。memory 模式复现 A 已改、B 仍读旧值；共享 Redis 模式下 B 的下一次 HTTP 查询读到提交值。回滚、按类型刷新、真实过期、公共归属、断连回源和恢复后的授权刷新均通过。[D04 实测记录](reports/2026-12-10-batch2/d04.md)
 
 - [ ] **M01 · 完善 · 分别回归 Kafka 与 RocketMQ 的消费语义**
 

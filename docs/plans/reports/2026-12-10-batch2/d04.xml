@@ -1,0 +1,10 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuite name="example.dictionary.DictionarySharedCacheIT" tests="1" time="73.34" errors="0" failures="0" skipped="0">
+  <testcase name="comparesCommittedAndRolledBackChangesAcrossNodes" classname="example.dictionary.DictionarySharedCacheIT" time="73.21" />
+  <system-out>
+D04 memory: A=等待财务确认 B=待付款
+D04 redis: B next request=已核账; A reads shared key
+D04 shipping PTTL before/after refresh (ms): 11935/11832; expired and reloaded
+D04 offline refresh HTTP 200: {"type":"R","code":9999,"message":"网络异常","data":{},"success":false}
+</system-out>
+</testsuite>

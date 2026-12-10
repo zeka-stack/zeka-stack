@@ -1,0 +1,4 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuite name="example.dictionary.DictionaryHttpContractIT" tests="1" time="26.73" errors="0" failures="0" skipped="0">
+  <testcase name="publicQueriesAndAuthorizedRefresh" classname="example.dictionary.DictionaryHttpContractIT" time="26.707" />
+</testsuite>
