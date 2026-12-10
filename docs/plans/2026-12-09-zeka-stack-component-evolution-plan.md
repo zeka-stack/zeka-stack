@@ -284,23 +284,42 @@ F02 从工作区源码构建插件并安装到本次运行的隔离仓库，串�
 
 K01、K03、T01 可并行。Dict 能查询后再校验 OpenAPI，随后发布 MCP 工具。本批还需用 T05 核对端点暴露范围，用 A05 留下第一份离线契约样本；这两项在批次 2 完成全部验收。
 
-- [ ] **K01 · 完善 · 固定响应、错误和参数校验契约**
+2026-12-09 本地实测使用总仓库 `bbac6ed` 固定的生产者提交、Temurin 17.0.17 和 Maven Wrapper 3.9.12。F01 新构建了 `2027.2.28` 的 137 个候选制品。三项从独立空 Maven 仓库解析依赖，逐项复核了实际用到的框架 JAR 与 POM 的 SHA-256。复现时在仓库根目录选择新的输出目录；已有候选目录可直接执行第二条 Make 命令。
 
-  - **改动仓库**　`blen-kernel` 的 common、validation、web；`cubo-starter` 的 REST 回归。
+```bash
+export JAVA_HOME="$(asdf where java)"
+export PATH="$JAVA_HOME/bin:$PATH"
+batch_dir="$PWD/target/batch1"
+make f01-stage OUT="$batch_dir" VERSION=2027.2.28
+make -k -j3 k01-contract k03-identity t01-launcher OUT="$batch_dir" VERSION=2027.2.28
+```
+
+每个目标也可单独执行。本次用 `BATCH0_MIRROR_URL` 指向第三方依赖的本机文件缓存。原始 Maven 日志、Surefire XML 和启动日志保存在 `OUT/{k01,k03,t01}/run-*/`。下列归档 XML 保留实际执行的用例名称、计数和耗时，完整报告留在各自运行目录中。 新增消费侧用例后，使用同一候选仓库复跑 F04，原有 HTTP → MyBatis → H2 冒烟通过（本机报告为 `smoke/run-9bjmqzyc/green.xml`）。
+
+- [x] **K01 · 完善 · 固定响应、错误和参数校验契约**
+
+  - **改动仓库**　`cubo-starter-examples/ci/ssm-consumer` 验证 Blen 与 Cubo REST 的公开契约，`supports/zeka-stack-api` 修复历史应用的 JDK 17 编译兼容性。
   - **依赖**　F04。
   - **验收**　同一普通业务包名样例覆盖合法请求、字段校验失败和业务异常，对照约定检查 HTTP 状态、响应包装和错误码；已有消费代码能重新编译。参考 [v5 fkh-element-validation](../../../fkh-stack/v5-framework-all/band/fkh-element/fkh-element-validation)、[Atom atom-kernel-web](../../../atom/gitlab/atom-kernel/atom-kernel-web)。
 
-- [ ] **K03 · 完善 · 复用可信身份与业务授权入口**
+  - **HTTP 验收 · 2026-12-10 通过**　Temurin 17.0.17 运行 `make k01-contract`，4 个真实 HTTP 用例全部通过，失败、错误、跳过均为 0。普通 DTO 和显式 Result 各只有一层包装。成功、空白字段、业务拒绝均返回 HTTP 200，业务码分别为 2000、4100、4701。[HTTP 契约](../../cubo-starter-examples/ci/ssm-consumer/contracts/k01.md) · [4 个 HTTP 用例报告](reports/2026-12-09-batch1/k01.xml)
+  - **历史应用编译 · 2026-12-10 通过**　上次在 JDK 17 下编译失败的两处 `List.getFirst()`，均已在原有非空判断后改为 `get(0)`。本次用相同的 `2027.2.28` 候选制品执行 `clean compile`，成功编译 113 个 Java 源文件。`ModelCatalogService.class` 和应用入口类的 class 主版本均为 61。该编译验收使用 `-Dpmd.skip=true`，上次默认构建报告的 56 条存量 PMD 违规另行处理。此次运行解析的 108 个框架制品摘要与 F01 清单一致。本机报告目录为 `k01/run-5foq22uj/`，含 `legacy-api.log` 和 `summary.json`。[修复位置](../../supports/zeka-stack-api/src/main/java/dev/dong4j/zeka/stack/api/plugin/model/service/ModelCatalogService.java)
+
+- [x] **K03 · 完善 · 复用可信身份与业务授权入口**
 
   - **改动仓库**　`blen-kernel` 的 auth；`cubo-starter` 的 Servlet REST 和自动配置；授权规则在 `cubo-starter-examples` 验证。
   - **依赖**　F04。
   - **验收**　真实 HTTP 请求中，有效身份取得预期用户与租户，无效身份访问受保护资源被拒绝；换成业务自定义 `CurrentUserService` 后仍通过。复跑既有 P0-01/02 回归。参考 [Atom atom-kernel-auth](../../../atom/gitlab/atom-kernel/atom-kernel-auth)、[Atom atom-auth-spring-boot](../../../atom/gitlab/atom-extension/atom-auth-spring-boot)。
 
-- [ ] **T01 · 完善 · 验证启动配置和业务 runner**
+  - **本次结果 · 通过**　5 个消费侧用例和 23 个既有回归全部通过。公开接口允许匿名读取，合法 JWT 解析出用户 42、租户 7。缺少或过期凭据时，保护方法调用次数没有增加，同一路径携带有效凭据后增加一次。业务规则拒绝读取租户 8，返回 4703。独立上下文的自定义身份服务解析出用户 84、租户 9。此次 HTTP 中认证拒绝返回 HTTP 200，JSON 为 `success=false`、`code=4000`、`message="B.A-40001"`。本机记录为 `k03/run-s1bg4p8v/`。[28 个用例报告](reports/2026-12-09-batch1/k03.xml)
+
+- [x] **T01 · 完善 · 验证启动配置和业务 runner**
 
   - **改动仓库**　`cubo-starter` 的 launcher；`cubo-starter-examples` 的 launcher 样例。
   - **依赖**　F04。
   - **验收**　分别用默认配置和显式 profile 启动，断言生效的配置值及 runner 调用次数；配置非法时，启动诊断能指出对应属性。参考 [v5 fkh-launcher-spring-boot](../../../fkh-stack/v5-framework-all/coffee/fkh-launcher-spring-boot)、[Atom atom-launcher-spring-boot-sample](../../../atom/gitlab/atom-framework-guide/atom-launcher-spring-boot-sample)。
+
+  - **本次结果 · 通过**　thin 样例的三个独立 JVM 分别验证了默认配置、显式 `t01` 和非法布尔值。前两者绑定的 `enableBanner` 分别为 true 和 false，业务 `ConfigFileWatcherRunner.start()` 各执行一次。非法值在启动期间以退出码 1 结束，诊断给出 `zeka-stack.app.enable-banner` 和输入值 `invalid`。另有 6 个 Bean 覆盖策略用例、4 个 watcher 装配用例全部通过。为编译样例的既有测试，将两个失效引用更新为 `GsonUtils` 和 `jakarta.annotation.Resource`。本机记录为 `t01/run-_6h8ciaa/`。[13 个用例报告](reports/2026-12-09-batch1/t01.xml)
 
 - [ ] **T02 · 完善 · 验证 Servlet 请求的实际行为**
 

@@ -1,0 +1,43 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuites name="K03" tests="28">
+  <testsuite name="dev.dong4j.zeka.kernel.auth.util.JwtClaimsRegressionTest" tests="2" time="0.277" errors="0" failures="0" skipped="0">
+    <testcase name="buildsImmutableClaimsWithoutMutatingThem" classname="dev.dong4j.zeka.kernel.auth.util.JwtClaimsRegressionTest" time="0.246" />
+    <testcase name="publicEndpointPlaceholderDoesNotRequireSigningKey" classname="dev.dong4j.zeka.kernel.auth.util.JwtClaimsRegressionTest" time="0.02" />
+  </testsuite>
+  <testsuite name="dev.dong4j.zeka.starter.rest.autoconfigure.ServletIdentityConfigurationRegressionTest" tests="6" time="0.665" errors="0" failures="0" skipped="0">
+    <testcase name="explicitFalseDisablesFilter" classname="dev.dong4j.zeka.starter.rest.autoconfigure.ServletIdentityConfigurationRegressionTest" time="0.29" />
+    <testcase name="filterIsDisabledByDefault" classname="dev.dong4j.zeka.starter.rest.autoconfigure.ServletIdentityConfigurationRegressionTest" time="0.025" />
+    <testcase name="explicitTrueEnablesFilter" classname="dev.dong4j.zeka.starter.rest.autoconfigure.ServletIdentityConfigurationRegressionTest" time="0.02" />
+    <testcase name="enabledJwtRequiresKeyAtStartup" classname="dev.dong4j.zeka.starter.rest.autoconfigure.ServletIdentityConfigurationRegressionTest" time="0.019" />
+    <testcase name="customServiceOverridesJwtAndFeedsFilter" classname="dev.dong4j.zeka.starter.rest.autoconfigure.ServletIdentityConfigurationRegressionTest" time="0.181" />
+    <testcase name="configuredJwtStarts" classname="dev.dong4j.zeka.starter.rest.autoconfigure.ServletIdentityConfigurationRegressionTest" time="0.029" />
+  </testsuite>
+  <testsuite name="dev.dong4j.zeka.starter.rest.filter.GlobalParameterFilterRegressionTest" tests="4" time="0.041" errors="0" failures="0" skipped="0">
+    <testcase name="usesCustomIdentityAndOverridesSpoofedParameters" classname="dev.dong4j.zeka.starter.rest.filter.GlobalParameterFilterRegressionTest" time="0.028" />
+    <testcase name="forgedTokenCannotInjectIdentity" classname="dev.dong4j.zeka.starter.rest.filter.GlobalParameterFilterRegressionTest" time="0.006" />
+    <testcase name="validJwtFeedsFilterAndAuthentication" classname="dev.dong4j.zeka.starter.rest.filter.GlobalParameterFilterRegressionTest" time="0.003" />
+    <testcase name="anonymousRequestHasNoInjectedIdentity" classname="dev.dong4j.zeka.starter.rest.filter.GlobalParameterFilterRegressionTest" time="0.001" />
+  </testsuite>
+  <testsuite name="dev.dong4j.zeka.starter.rest.support.JwtCurrentUserServiceRegressionTest" tests="11" time="0.761" errors="0" failures="0" skipped="0">
+    <testcase name="rejectsUnsignedAndMalformedTokens" classname="dev.dong4j.zeka.starter.rest.support.JwtCurrentUserServiceRegressionTest" time="0.193" />
+    <testcase name="rejectsFutureNotBefore" classname="dev.dong4j.zeka.starter.rest.support.JwtCurrentUserServiceRegressionTest" time="0.004" />
+    <testcase name="rejectsTamperedPayload" classname="dev.dong4j.zeka.starter.rest.support.JwtCurrentUserServiceRegressionTest" time="0.002" />
+    <testcase name="rejectsWrongSignature" classname="dev.dong4j.zeka.starter.rest.support.JwtCurrentUserServiceRegressionTest" time="0.002" />
+    <testcase name="acceptsValidToken" classname="dev.dong4j.zeka.starter.rest.support.JwtCurrentUserServiceRegressionTest" time="0.013" />
+    <testcase name="rejectsWrongIssuerOrAudience" classname="dev.dong4j.zeka.starter.rest.support.JwtCurrentUserServiceRegressionTest" time="0.002" />
+    <testcase name="rejectsExpiredOrMissingExpiration" classname="dev.dong4j.zeka.starter.rest.support.JwtCurrentUserServiceRegressionTest" time="0.002" />
+    <testcase name="rejectsMissingOrWeakKey" classname="dev.dong4j.zeka.starter.rest.support.JwtCurrentUserServiceRegressionTest" time="0.001" />
+    <testcase name="rejectsAsymmetricAlgorithm" classname="dev.dong4j.zeka.starter.rest.support.JwtCurrentUserServiceRegressionTest" time="0.421" />
+    <testcase name="decodeFailureNeverLogsRawToken(CapturedOutput)" classname="dev.dong4j.zeka.starter.rest.support.JwtCurrentUserServiceRegressionTest" time="0.007" />
+    <testcase name="acceptsJsonUserClaim" classname="dev.dong4j.zeka.starter.rest.support.JwtCurrentUserServiceRegressionTest" time="0.002" />
+  </testsuite>
+  <testsuite name="example.k03.CustomIdentityHttpTest" tests="1" time="0.575" errors="0" failures="0" skipped="0">
+    <testcase name="usesBusinessIdentityService" classname="example.k03.CustomIdentityHttpTest" time="0.033" />
+  </testsuite>
+  <testsuite name="example.k03.ServletIdentityHttpTest" tests="4" time="3.836" errors="0" failures="0" skipped="0">
+    <testcase name="rejectsMissingAndExpiredIdentityBeforeHandler" classname="example.k03.ServletIdentityHttpTest" time="0.73" />
+    <testcase name="deniesOtherTenantInBusinessRule" classname="example.k03.ServletIdentityHttpTest" time="0.015" />
+    <testcase name="resolvesSignedUserAndTenant" classname="example.k03.ServletIdentityHttpTest" time="0.012" />
+    <testcase name="servesPublicResourceWithoutIdentity" classname="example.k03.ServletIdentityHttpTest" time="0.008" />
+  </testsuite>
+</testsuites>

@@ -1,0 +1,9 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuites name="K01" tests="4">
+  <testsuite name="example.k01.WebContractTest" tests="4" time="3.725" errors="0" failures="0" skipped="0">
+    <testcase name="wrapsValidatedBodyOnce" classname="example.k01.WebContractTest" time="0.708" />
+    <testcase name="preservesBusinessError" classname="example.k01.WebContractTest" time="0.014" />
+    <testcase name="returnsFieldValidationError" classname="example.k01.WebContractTest" time="0.012" />
+    <testcase name="preservesExplicitResult" classname="example.k01.WebContractTest" time="0.007" />
+  </testsuite>
+</testsuites>

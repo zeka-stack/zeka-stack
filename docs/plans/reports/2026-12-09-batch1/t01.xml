@@ -1,0 +1,22 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuites name="T01" tests="13">
+  <testsuite name="dev.dong4j.zeka.starter.launcher.autoconfigure.ConfigFileWatcherWiringRegressionTest" tests="4" time="0.262" errors="0" failures="0" skipped="0">
+    <testcase name="launcherDefaultRunnerStartsAfterCustomization" classname="dev.dong4j.zeka.starter.launcher.autoconfigure.ConfigFileWatcherWiringRegressionTest" time="0.231" />
+    <testcase name="businessRunnerStartsWithoutCustomizers" classname="dev.dong4j.zeka.starter.launcher.autoconfigure.ConfigFileWatcherWiringRegressionTest" time="0.008" />
+    <testcase name="businessRunnerIsCustomizedAndStartedOnce" classname="dev.dong4j.zeka.starter.launcher.autoconfigure.ConfigFileWatcherWiringRegressionTest" time="0.008" />
+    <testcase name="missingRunnerDoesNotPreventStartup" classname="dev.dong4j.zeka.starter.launcher.autoconfigure.ConfigFileWatcherWiringRegressionTest" time="0.005" />
+  </testsuite>
+  <testsuite name="dev.dong4j.zeka.starter.launcher.spi.BeanOverridePolicyRegressionTest" tests="6" time="0.465" errors="0" failures="0" skipped="0">
+    <testcase name="conditionalDefaultBacksOffForBusinessBean" classname="dev.dong4j.zeka.starter.launcher.spi.BeanOverridePolicyRegressionTest" time="0.36" />
+    <testcase name="uniqueBeanNamesStartNormally" classname="dev.dong4j.zeka.starter.launcher.spi.BeanOverridePolicyRegressionTest" time="0.016" />
+    <testcase name="explicitTrueAllowsLegacyOverride(String)[1]" classname="dev.dong4j.zeka.starter.launcher.spi.BeanOverridePolicyRegressionTest" time="0.018" />
+    <testcase name="explicitTrueAllowsLegacyOverride(String)[2]" classname="dev.dong4j.zeka.starter.launcher.spi.BeanOverridePolicyRegressionTest" time="0.012" />
+    <testcase name="duplicateBeanNamesFailByDefault" classname="dev.dong4j.zeka.starter.launcher.spi.BeanOverridePolicyRegressionTest" time="0.021" />
+    <testcase name="explicitFalseRejectsDuplicateNames" classname="dev.dong4j.zeka.starter.launcher.spi.BeanOverridePolicyRegressionTest" time="0.011" />
+  </testsuite>
+  <testsuite name="dev.dong4j.zeka.starter.sample.launcher.LauncherStartupContractTest" tests="3" time="3.396" errors="0" failures="0" skipped="0">
+    <testcase name="diagnosesInvalidPropertyDuringStartup" classname="dev.dong4j.zeka.starter.sample.launcher.LauncherStartupContractTest" time="0.997" />
+    <testcase name="startsWithDefaultConfiguration" classname="dev.dong4j.zeka.starter.sample.launcher.LauncherStartupContractTest" time="1.236" />
+    <testcase name="bindsExplicitProfile" classname="dev.dong4j.zeka.starter.sample.launcher.LauncherStartupContractTest" time="1.153" />
+  </testsuite>
+</testsuites>
