@@ -321,17 +321,22 @@ make -k -j3 k01-contract k03-identity t01-launcher OUT="$batch_dir" VERSION=2027
 
   - **本次结果 · 通过**　thin 样例的三个独立 JVM 分别验证了默认配置、显式 `t01` 和非法布尔值。前两者绑定的 `enableBanner` 分别为 true 和 false，业务 `ConfigFileWatcherRunner.start()` 各执行一次。非法值在启动期间以退出码 1 结束，诊断给出 `zeka-stack.app.enable-banner` 和输入值 `invalid`。另有 6 个 Bean 覆盖策略用例、4 个 watcher 装配用例全部通过。为编译样例的既有测试，将两个失效引用更新为 `GsonUtils` 和 `jakarta.annotation.Resource`。本机记录为 `t01/run-_6h8ciaa/`。[13 个用例报告](reports/2026-12-09-batch1/t01.xml)
 
-- [ ] **T02 · 完善 · 验证 Servlet 请求的实际行为**
+- [x] **T02 · 完善 · 验证 Servlet 请求的实际行为**
 
   - **改动仓库**　`cubo-starter` 的 rest-servlet、REST 自动配置；`cubo-starter-examples` 的 REST 样例。
   - **依赖**　K01、K03、F04。
   - **验收**　通过真实 HTTP 请求核对成功、参数错误和认证失败的状态与响应体；复跑上传透传、请求体超限返回 413 的回归，保留实际响应样本。参考 [v5 fkh-rest-spring-boot](../../../fkh-stack/v5-framework-all/coffee/fkh-rest-spring-boot)、[Atom atom-rest-spring-boot](../../../atom/gitlab/atom-extension/atom-rest-spring-boot)。
 
-- [ ] **D01 · 完善 · 验证 MySQL 持久化和租户隔离**
+  - **验收记录 · 2026-12-10 通过**　`make t02-servlet OUT="$PWD/target/batch1" VERSION=2027.2.28` 通过 10 个真实 HTTP 用例和 20 个过滤器及装配回归。普通请求、字段错误、未认证的 HTTP 状态均为 200，业务码分别为 2000、4100、4000。缓存上限设为 32B 时，32 字节 JSON 进入业务方法一次，33 字节返回 HTTP 413，调用次数没有增加。256 字节 multipart 文件经容器解析后的长度和 SHA-256 与发送端一致。原始报告为 `t02/run-ar4yj4ye/`，其中 `http-samples.log` 保存实际响应。[30 个用例及 HTTP 样本](reports/2026-12-10-batch1/t02.xml)
+
+- [x] **D01 · 完善 · 验证 MySQL 持久化和租户隔离**
 
   - **改动仓库**　`cubo-starter` 的 mybatis；`cubo-starter-examples` 的 MyBatis 和租户叶子样例。
   - **依赖**　F04、K03；准备 MySQL 测试实例。
   - **验收**　执行增、改、查、分页，用两个租户的数据验证样例隔离规则；敏感字段读写和全表写保护的已有回归均通过。参考 [v5 fkh-mybatis-spring-boot](../../../fkh-stack/v5-framework-all/coffee/fkh-mybatis-spring-boot)、[Atom atom-mybatis-spring-boot](../../../atom/gitlab/atom-extension/atom-mybatis-spring-boot)。
+
+  - **验收记录 · 2026-12-10 通过**　JDK 17、候选版本 `2027.2.28` 下，`make d01-mysql OUT="$PWD/target/batch1" VERSION=2027.2.28` 通过 21 个用例。4 个在真实 MySQL 8.4.13 上运行，另有 4 个敏感字段读写回归和 13 个全表写保护回归沿用原有测试环境。两租户共用 `tenant.user`，同租户更新 1 行，跨租户按 ID 查询为空、更新 0 行，所属租户读回原值。另一组数据交错插入后，租户 303 的两页分别返回 2 行、1 行，总数为 3；租户 404 的第一页返回 2 行，总数为 2。[21 个用例及分页样本](reports/2026-12-10-batch1/d01.xml)
+  - **修复与复现**　修复前的 `d01/run-q4s1m6dd/` 中，4 个 MySQL 用例均因手工创建的 `MyTenantHandler` 缺少 `MyContext` 出错。样例改为注册 Spring 已注入的处理器后，与 T02 并行复跑通过。每次 D01 使用新的 MySQL 容器、匿名数据卷、回环端口和临时库账号；脚本通过数据库账号执行就绪查询，退出时删除容器与卷。完整日志、镜像摘要和 71 个候选制品的校验清单保存在 `d01/run-2a6722xf/`。本次覆盖顺序切换租户的 SQL 行级隔离，并发请求上下文另行评估。
 
 - [ ] **F05 · 完善 · 验证 framework 与 SSM 两种组合器**
 

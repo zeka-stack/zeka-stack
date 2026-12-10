@@ -1,0 +1,36 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuites name="D01" tests="21">
+  <testsuite name="dev.dong4j.zeka.starter.mybatis.autoconfigure.WholeTableWriteProtectionRegressionTest" tests="13" time="0.991" errors="0" failures="0" skipped="0">
+    <testcase name="boundPropertiesDescribeEnabledDefault" classname="dev.dong4j.zeka.starter.mybatis.autoconfigure.WholeTableWriteProtectionRegressionTest" time="0.414" />
+    <testcase name="defaultConfigurationBlocksWholeTableWrites(String)[1]" classname="dev.dong4j.zeka.starter.mybatis.autoconfigure.WholeTableWriteProtectionRegressionTest" time="0.126" />
+    <testcase name="defaultConfigurationBlocksWholeTableWrites(String)[2]" classname="dev.dong4j.zeka.starter.mybatis.autoconfigure.WholeTableWriteProtectionRegressionTest" time="0.037" />
+    <testcase name="defaultConfigurationBlocksWholeTableWrites(String)[3]" classname="dev.dong4j.zeka.starter.mybatis.autoconfigure.WholeTableWriteProtectionRegressionTest" time="0.034" />
+    <testcase name="defaultConfigurationBlocksWholeTableWrites(String)[4]" classname="dev.dong4j.zeka.starter.mybatis.autoconfigure.WholeTableWriteProtectionRegressionTest" time="0.031" />
+    <testcase name="defaultConfigurationBlocksWholeTableWrites(String)[5]" classname="dev.dong4j.zeka.starter.mybatis.autoconfigure.WholeTableWriteProtectionRegressionTest" time="0.03" />
+    <testcase name="defaultConfigurationBlocksWholeTableWrites(String)[6]" classname="dev.dong4j.zeka.starter.mybatis.autoconfigure.WholeTableWriteProtectionRegressionTest" time="0.029" />
+    <testcase name="defaultConfigurationBlocksWholeTableWrites(String)[7]" classname="dev.dong4j.zeka.starter.mybatis.autoconfigure.WholeTableWriteProtectionRegressionTest" time="0.03" />
+    <testcase name="defaultConfigurationBlocksWholeTableWrites(String)[8]" classname="dev.dong4j.zeka.starter.mybatis.autoconfigure.WholeTableWriteProtectionRegressionTest" time="0.029" />
+    <testcase name="defaultConfigurationBlocksWholeTableWrites(String)[9]" classname="dev.dong4j.zeka.starter.mybatis.autoconfigure.WholeTableWriteProtectionRegressionTest" time="0.026" />
+    <testcase name="customInterceptorKeepsItsProtection" classname="dev.dong4j.zeka.starter.mybatis.autoconfigure.WholeTableWriteProtectionRegressionTest" time="0.03" />
+    <testcase name="conditionalWritesRemainAllowed" classname="dev.dong4j.zeka.starter.mybatis.autoconfigure.WholeTableWriteProtectionRegressionTest" time="0.033" />
+    <testcase name="explicitFalseAllowsWholeTableMaintenance" classname="dev.dong4j.zeka.starter.mybatis.autoconfigure.WholeTableWriteProtectionRegressionTest" time="0.023" />
+  </testsuite>
+  <testsuite name="dev.dong4j.zeka.starter.mybatis.plugins.SensitiveFieldEncryptionRegressionTest" tests="4" time="0.77" errors="0" failures="0" skipped="0">
+    <testcase name="batchAndNullParameters" classname="dev.dong4j.zeka.starter.mybatis.plugins.SensitiveFieldEncryptionRegressionTest" time="0.557" />
+    <testcase name="updateAliasesRestoreAfterFailure" classname="dev.dong4j.zeka.starter.mybatis.plugins.SensitiveFieldEncryptionRegressionTest" time="0.006" />
+    <testcase name="insertRestoresPlaintextAndPreservesGeneratedId" classname="dev.dong4j.zeka.starter.mybatis.plugins.SensitiveFieldEncryptionRegressionTest" time="0.071" />
+    <testcase name="jdbcStoresCiphertextAndQueryDecrypts" classname="dev.dong4j.zeka.starter.mybatis.plugins.SensitiveFieldEncryptionRegressionTest" time="0.125" />
+  </testsuite>
+  <testsuite name="dev.dong4j.zeka.starter.sample.mybatis.tenant.field.MySqlTenantContractTest" tests="2" time="0.418" errors="0" failures="0" skipped="0">
+    <testcase name="isolatesReadsAndUpdatesById" classname="dev.dong4j.zeka.starter.sample.mybatis.tenant.field.MySqlTenantContractTest" time="0.192" />
+    <testcase name="pagesOnlyTheSelectedTenantsRows" classname="dev.dong4j.zeka.starter.sample.mybatis.tenant.field.MySqlTenantContractTest" time="0.217">
+      <system-out>D01 tenant=303 page=1 total=3 ids=[4, 6]
+D01 tenant=303 page=2 total=3 ids=[8]
+D01 tenant=404 page=1 total=2 ids=[5, 7]</system-out>
+    </testcase>
+  </testsuite>
+  <testsuite name="dev.dong4j.zeka.starter.sample.mybatis.tenant.field.SampleTenantFieldApplicationTest" tests="2" time="3.214" errors="0" failures="0" skipped="0">
+    <testcase name="selectList" classname="dev.dong4j.zeka.starter.sample.mybatis.tenant.field.SampleTenantFieldApplicationTest" time="0.58" />
+    <testcase name="insert" classname="dev.dong4j.zeka.starter.sample.mybatis.tenant.field.SampleTenantFieldApplicationTest" time="0.173" />
+  </testsuite>
+</testsuites>

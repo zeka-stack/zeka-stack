@@ -1,0 +1,66 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuites name="T02" tests="30">
+  <testsuite name="dev.dong4j.zeka.starter.rest.autoconfigure.ServletCacheConfigurationRegressionTest" tests="9" time="0.672" errors="0" failures="0" skipped="0">
+    <testcase name="explicitFalseDisablesCache" classname="dev.dong4j.zeka.starter.rest.autoconfigure.ServletCacheConfigurationRegressionTest" time="0.332" />
+    <testcase name="defaultLimitAndFilterOrderApply" classname="dev.dong4j.zeka.starter.rest.autoconfigure.ServletCacheConfigurationRegressionTest" time="0.045" />
+    <testcase name="customFilterOverridesDefaultRegistration" classname="dev.dong4j.zeka.starter.rest.autoconfigure.ServletCacheConfigurationRegressionTest" time="0.032" />
+    <testcase name="excludedPathRetainsOriginalStream" classname="dev.dong4j.zeka.starter.rest.autoconfigure.ServletCacheConfigurationRegressionTest" time="0.027" />
+    <testcase name="configuredLimitReachesFilter" classname="dev.dong4j.zeka.starter.rest.autoconfigure.ServletCacheConfigurationRegressionTest" time="0.02" />
+    <testcase name="invalidCapacityFailsStartup(String)[1]" classname="dev.dong4j.zeka.starter.rest.autoconfigure.ServletCacheConfigurationRegressionTest" time="0.024" />
+    <testcase name="invalidCapacityFailsStartup(String)[2]" classname="dev.dong4j.zeka.starter.rest.autoconfigure.ServletCacheConfigurationRegressionTest" time="0.015" />
+    <testcase name="invalidCapacityFailsStartup(String)[3]" classname="dev.dong4j.zeka.starter.rest.autoconfigure.ServletCacheConfigurationRegressionTest" time="0.015" />
+    <testcase name="invalidCapacityFailsStartup(String)[4]" classname="dev.dong4j.zeka.starter.rest.autoconfigure.ServletCacheConfigurationRegressionTest" time="0.014" />
+  </testsuite>
+  <testsuite name="dev.dong4j.zeka.starter.rest.filter.RequestBodyCacheRegressionTest" tests="11" time="0.497" errors="0" failures="0" skipped="0">
+    <testcase name="uploadsAndFormsAreNotPreReadByTheFilterChain(String)[1]" classname="dev.dong4j.zeka.starter.rest.filter.RequestBodyCacheRegressionTest" time="0.361" />
+    <testcase name="uploadsAndFormsAreNotPreReadByTheFilterChain(String)[2]" classname="dev.dong4j.zeka.starter.rest.filter.RequestBodyCacheRegressionTest" time="0.002" />
+    <testcase name="rejectsBodyOverDefaultLimit" classname="dev.dong4j.zeka.starter.rest.filter.RequestBodyCacheRegressionTest" time="0.003" />
+    <testcase name="disabledOrExcludedCacheIsNotReintroduced(boolean)[1]" classname="dev.dong4j.zeka.starter.rest.filter.RequestBodyCacheRegressionTest" time="0.002" />
+    <testcase name="disabledOrExcludedCacheIsNotReintroduced(boolean)[2]" classname="dev.dong4j.zeka.starter.rest.filter.RequestBodyCacheRegressionTest" time="0.002" />
+    <testcase name="anonymousIdentityRemainsRejectedAfterXss" classname="dev.dong4j.zeka.starter.rest.filter.RequestBodyCacheRegressionTest" time="0.007" />
+    <testcase name="cachedJsonKeepsTrustedIdentityAndXssBehavior" classname="dev.dong4j.zeka.starter.rest.filter.RequestBodyCacheRegressionTest" time="0.013" />
+    <testcase name="exactLimitRemainsRepeatable" classname="dev.dong4j.zeka.starter.rest.filter.RequestBodyCacheRegressionTest" time="0.06" />
+    <testcase name="boundsActualReadsEvenWhenLengthIsUnknownOrUnderreported(int)[1]" classname="dev.dong4j.zeka.starter.rest.filter.RequestBodyCacheRegressionTest" time="0.001" />
+    <testcase name="boundsActualReadsEvenWhenLengthIsUnknownOrUnderreported(int)[2]" classname="dev.dong4j.zeka.starter.rest.filter.RequestBodyCacheRegressionTest" time="0.0" />
+    <testcase name="boundsActualReadsEvenWhenLengthIsUnknownOrUnderreported(int)[3]" classname="dev.dong4j.zeka.starter.rest.filter.RequestBodyCacheRegressionTest" time="0.001" />
+  </testsuite>
+  <testsuite name="example.k01.WebContractTest" tests="4" time="0.481" errors="0" failures="0" skipped="0">
+    <testcase name="wrapsValidatedBodyOnce" classname="example.k01.WebContractTest" time="0.02">
+      <system-out>K01 HTTP 200 {"type":"R","code":2000,"message":"操作成功","data":{"name":"Ada"},"success":true}</system-out>
+    </testcase>
+    <testcase name="preservesBusinessError" classname="example.k01.WebContractTest" time="0.008">
+      <system-out>K01 HTTP 200 {"type":"R","code":4701,"message":"order closed","data":{},"success":false}</system-out>
+    </testcase>
+    <testcase name="returnsFieldValidationError" classname="example.k01.WebContractTest" time="0.01">
+      <system-out>K01 HTTP 200 {"type":"R","code":4100,"message":"参数校验失败: [name is required]","data":{},"success":false}</system-out>
+    </testcase>
+    <testcase name="preservesExplicitResult" classname="example.k01.WebContractTest" time="0.007">
+      <system-out>K01 HTTP 200 {"type":"R","code":2000,"message":"操作成功","data":{"name":"Ada"},"success":true}</system-out>
+    </testcase>
+  </testsuite>
+  <testsuite name="example.k03.ServletIdentityHttpTest" tests="4" time="3.324" errors="0" failures="0" skipped="0">
+    <testcase name="rejectsMissingAndExpiredIdentityBeforeHandler" classname="example.k03.ServletIdentityHttpTest" time="0.615">
+      <system-out>K03 protected HTTP 200 {"type":"R","code":4000,"message":"B.A-40001","data":{},"success":false}
+K03 protected HTTP 200 {"type":"R","code":4000,"message":"B.A-40001","data":{},"success":false}
+K03 protected HTTP 200 {"type":"R","code":2000,"message":"操作成功","data":{"value":{"calls":1}},"success":true}</system-out>
+    </testcase>
+    <testcase name="deniesOtherTenantInBusinessRule" classname="example.k03.ServletIdentityHttpTest" time="0.014">
+      <system-out>K03 tenants/8 HTTP 200 {"type":"R","code":4703,"message":"tenant access denied","data":{},"success":false}</system-out>
+    </testcase>
+    <testcase name="resolvesSignedUserAndTenant" classname="example.k03.ServletIdentityHttpTest" time="0.009">
+      <system-out>K03 tenants/7 HTTP 200 {"type":"R","code":2000,"message":"操作成功","data":{"value":{"tenant":7,"user":42}},"success":true}</system-out>
+    </testcase>
+    <testcase name="servesPublicResourceWithoutIdentity" classname="example.k03.ServletIdentityHttpTest" time="0.007">
+      <system-out>K03 public HTTP 200 {"type":"R","code":2000,"message":"操作成功","data":{"value":{"access":"public"}},"success":true}</system-out>
+    </testcase>
+  </testsuite>
+  <testsuite name="example.t02.ServletRequestHttpTest" tests="2" time="0.51" errors="0" failures="0" skipped="0">
+    <testcase name="accepts32BytesAndRejects33BeforeHandler" classname="example.t02.ServletRequestHttpTest" time="0.033">
+      <system-out>T02 /t02/json HTTP 200 {"type":"R","code":2000,"message":"操作成功","data":{"name":"aaaaaaaaaaaaaaaaaaaaa"},"success":true}
+T02 /t02/json HTTP 413 {"code":413,"message":"Request body exceeds cache limit"}</system-out>
+    </testcase>
+    <testcase name="deliversMultipartBytesIntact" classname="example.t02.ServletRequestHttpTest" time="0.023">
+      <system-out>T02 /t02/file HTTP 200 {"type":"R","code":2000,"message":"操作成功","data":{"bytes":256,"sha256":"40aff2e9d2d8922e47afd4648e6967497158785fbd1da870e7110266bf944880"},"success":true}</system-out>
+    </testcase>
+  </testsuite>
+</testsuites>

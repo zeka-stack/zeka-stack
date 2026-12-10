@@ -37,12 +37,16 @@ f04-smoke:
 f04-red-green:
 	$(BATCH0) red-green
 
-# 三个目标共享 F01 候选制品，各自在 OUT 内保存独立的工程副本和验收报告。
+# 批次一各目标共享 F01 候选制品，分别保存独立的工程副本和验收报告。
 BATCH1 = python3 -B cubo-starter-examples/ci/batch1.py --root "$(CURDIR)" --out "$(OUT)" $(if $(VERSION),--version "$(VERSION)")
-.PHONY: k01-contract k03-identity t01-launcher
+.PHONY: k01-contract k03-identity t01-launcher t02-servlet d01-mysql
 k01-contract:
 	$(BATCH1) k01
 k03-identity:
 	$(BATCH1) k03
 t01-launcher:
 	$(BATCH1) t01
+t02-servlet:
+	$(BATCH1) t02
+d01-mysql:
+	$(BATCH1) d01
