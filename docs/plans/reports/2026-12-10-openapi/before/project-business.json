@@ -1,0 +1,508 @@
+{
+  "openapi": "3.0.1",
+  "info": {
+    "title": "OpenAPI definition",
+    "version": "v0"
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:62261",
+      "description": "Generated server url"
+    }
+  ],
+  "paths": {
+    "/projects/{id}": {
+      "get": {
+        "tags": [
+          "项目表接口"
+        ],
+        "summary": "详情",
+        "operationId": "detail",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/项目表-数传传输对象"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "项目表接口"
+        ],
+        "summary": "修改数据",
+        "operationId": "edit",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/项目表-新增与更新"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/projects": {
+      "post": {
+        "tags": [
+          "项目表接口"
+        ],
+        "summary": "新增数据",
+        "operationId": "create",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/项目表-新增与更新"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "项目表接口"
+        ],
+        "summary": "删除数据",
+        "operationId": "remove",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "format": "int64"
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/projects/page": {
+      "get": {
+        "tags": [
+          "项目表接口"
+        ],
+        "summary": "分页查询",
+        "operationId": "pages",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "description": "状态: 1-启用, 0-禁用",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "description": "状态: 1-启用, 0-禁用",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "当前页, 默认 1",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "description": "当前页, 默认 1",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "每页的数量, 默认 10",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "description": "每页的数量, 默认 10",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "ascs",
+            "in": "query",
+            "description": "正序排序字段",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "正序排序字段"
+            }
+          },
+          {
+            "name": "descs",
+            "in": "query",
+            "description": "倒序排序字段",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "倒序排序字段"
+            }
+          },
+          {
+            "name": "startTime",
+            "in": "query",
+            "description": "待查询记录的开始时间. 格式: [yyyy-MM-dd HH:mm:ss]",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "待查询记录的开始时间. 格式: [yyyy-MM-dd HH:mm:ss]",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "endTime",
+            "in": "query",
+            "description": "待查询记录的结束时间. 格式: [yyyy-MM-dd HH:mm:ss]",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "待查询记录的结束时间. 格式: [yyyy-MM-dd HH:mm:ss]",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "deleted",
+            "in": "query",
+            "description": "是否被删除, 默认未删除",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "是否被删除, 默认未删除",
+              "enum": [
+                "N",
+                "Y"
+              ]
+            }
+          },
+          {
+            "name": "id",
+            "in": "query",
+            "description": "实体ID 新增时可不填,修改时必填",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "description": "实体ID 新增时可不填,修改时必填",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/IPage项目表-数传传输对象"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/projects/list": {
+      "get": {
+        "tags": [
+          "项目表接口"
+        ],
+        "summary": "列表查询",
+        "operationId": "list",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "description": "状态: 1-启用, 0-禁用",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "description": "状态: 1-启用, 0-禁用",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "当前页, 默认 1",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "description": "当前页, 默认 1",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "每页的数量, 默认 10",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "description": "每页的数量, 默认 10",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "ascs",
+            "in": "query",
+            "description": "正序排序字段",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "正序排序字段"
+            }
+          },
+          {
+            "name": "descs",
+            "in": "query",
+            "description": "倒序排序字段",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "倒序排序字段"
+            }
+          },
+          {
+            "name": "startTime",
+            "in": "query",
+            "description": "待查询记录的开始时间. 格式: [yyyy-MM-dd HH:mm:ss]",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "待查询记录的开始时间. 格式: [yyyy-MM-dd HH:mm:ss]",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "endTime",
+            "in": "query",
+            "description": "待查询记录的结束时间. 格式: [yyyy-MM-dd HH:mm:ss]",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "待查询记录的结束时间. 格式: [yyyy-MM-dd HH:mm:ss]",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "deleted",
+            "in": "query",
+            "description": "是否被删除, 默认未删除",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "是否被删除, 默认未删除",
+              "enum": [
+                "N",
+                "Y"
+              ]
+            }
+          },
+          {
+            "name": "id",
+            "in": "query",
+            "description": "实体ID 新增时可不填,修改时必填",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "description": "实体ID 新增时可不填,修改时必填",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/项目表-数传传输对象"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "项目表-新增与更新": {
+        "required": [
+          "description",
+          "icon",
+          "key",
+          "name",
+          "sortOrder",
+          "status"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "实体ID 新增时可不填,修改时必填",
+            "format": "int64"
+          },
+          "key": {
+            "type": "string",
+            "description": "项目唯一标识 (如 zeka-idea-plugin)"
+          },
+          "name": {
+            "type": "string",
+            "description": "项目显示名称"
+          },
+          "description": {
+            "type": "string",
+            "description": "项目描述"
+          },
+          "repos": {
+            "type": "string",
+            "description": "GitHub 仓库 URL (如 https://github.com/zeka-stack/zeka-idea-plugin)"
+          },
+          "icon": {
+            "type": "string",
+            "description": "图标标识(前端映射 lucide 图标)"
+          },
+          "sortOrder": {
+            "type": "integer",
+            "description": "排序权重",
+            "format": "int32"
+          },
+          "status": {
+            "type": "integer",
+            "description": "状态: 1-启用, 0-禁用",
+            "format": "int32"
+          }
+        }
+      },
+      "项目表-数传传输对象": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "实体ID 新增时可不填,修改时必填",
+            "format": "int64"
+          },
+          "key": {
+            "type": "string",
+            "description": "项目唯一标识 (如 zeka-idea-plugin)"
+          },
+          "name": {
+            "type": "string",
+            "description": "项目显示名称"
+          },
+          "description": {
+            "type": "string",
+            "description": "项目描述"
+          },
+          "repos": {
+            "type": "string",
+            "description": "GitHub 仓库 URL (如 https://github.com/zeka-stack/zeka-idea-plugin)"
+          },
+          "icon": {
+            "type": "string",
+            "description": "图标标识(前端映射 lucide 图标)"
+          },
+          "sortOrder": {
+            "type": "integer",
+            "description": "排序权重",
+            "format": "int32"
+          },
+          "status": {
+            "type": "integer",
+            "description": "状态: 1-启用, 0-禁用",
+            "format": "int32"
+          }
+        }
+      },
+      "IPage项目表-数传传输对象": {
+        "required": [
+          "type"
+        ],
+        "type": "object",
+        "properties": {
+          "size": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "records": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/项目表-数传传输对象"
+            }
+          },
+          "current": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "pages": {
+            "type": "integer",
+            "format": "int64",
+            "deprecated": true
+          },
+          "type": {
+            "type": "string"
+          }
+        },
+        "discriminator": {
+          "propertyName": "type"
+        }
+      }
+    }
+  }
+}

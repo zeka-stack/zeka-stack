@@ -1,0 +1,142 @@
+[
+  {
+    "application": "project",
+    "method": "GET",
+    "path": "/projects/page?page=2&limit=1",
+    "status": 200,
+    "bodyBytes": 337,
+    "body": {
+      "type": "R",
+      "code": 2000,
+      "message": "操作成功",
+      "data": {
+        "records": [
+          {
+            "id": 1,
+            "key": "a",
+            "name": "Alpha",
+            "description": "",
+            "repos": "",
+            "icon": "",
+            "sortOrder": 1,
+            "status": 1
+          }
+        ],
+        "total": 2,
+        "size": 1,
+        "current": 2,
+        "orders": [],
+        "optimizeCountSql": true,
+        "searchCount": true,
+        "optimizeJoinOfCountSql": true,
+        "maxLimit": null,
+        "countId": "",
+        "pages": 2
+      },
+      "success": true
+    }
+  },
+  {
+    "application": "project",
+    "method": "GET",
+    "path": "/projects/page?page=9&limit=1",
+    "status": 200,
+    "bodyBytes": 241,
+    "body": {
+      "type": "R",
+      "code": 2000,
+      "message": "操作成功",
+      "data": {
+        "records": [],
+        "total": 2,
+        "size": 1,
+        "current": 9,
+        "orders": [],
+        "optimizeCountSql": true,
+        "searchCount": true,
+        "optimizeJoinOfCountSql": true,
+        "maxLimit": null,
+        "countId": "",
+        "pages": 2
+      },
+      "success": true
+    }
+  },
+  {
+    "application": "project",
+    "method": "GET",
+    "path": "/projects/page?page=bad",
+    "status": 400,
+    "bodyBytes": 231,
+    "body": {
+      "success": false,
+      "discussion": {},
+      "issue": {},
+      "message": "",
+      "error": "参数验证失败: Failed to convert property value of type 'java.lang.String' to required type 'java.lang.Integer' for property 'page'; For input string: \"bad\""
+    }
+  },
+  {
+    "application": "dict",
+    "method": "GET",
+    "path": "/dicts/options/order_status",
+    "identity": "dict:read",
+    "status": 200,
+    "bodyBytes": 246,
+    "body": {
+      "type": "R",
+      "code": 2000,
+      "message": "操作成功",
+      "data": [
+        {
+          "value": "pending",
+          "label": "待付款",
+          "description": "",
+          "disabled": false,
+          "sortOrder": 1
+        },
+        {
+          "value": "paid",
+          "label": "已付款",
+          "description": "",
+          "disabled": false,
+          "sortOrder": 2
+        }
+      ],
+      "success": true
+    }
+  },
+  {
+    "application": "dict",
+    "method": "GET",
+    "path": "/dicts/options/unknown_type",
+    "identity": "dict:read",
+    "status": 200,
+    "bodyBytes": 74,
+    "body": {
+      "type": "R",
+      "code": 2000,
+      "message": "操作成功",
+      "data": [],
+      "success": true
+    }
+  },
+  {
+    "application": "dict",
+    "method": "GET",
+    "path": "/dicts/options/order_status",
+    "identity": "anonymous",
+    "status": 401,
+    "bodyBytes": 0,
+    "body": null
+  },
+  {
+    "application": "dict",
+    "method": "GET",
+    "path": "/dicts/options/order_status",
+    "identity": "no roles",
+    "status": 403,
+    "bodyBytes": 0,
+    "body": null
+  }
+]

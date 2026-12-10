@@ -1,0 +1,2200 @@
+{
+  "openapi": "3.0.1",
+  "info": {
+    "title": "OpenAPI definition",
+    "version": "v0"
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:64804",
+      "description": "Generated server url"
+    }
+  ],
+  "paths": {
+    "/dicts/value/{id}": {
+      "get": {
+        "tags": [
+          "字典值表接口"
+        ],
+        "summary": "详情",
+        "operationId": "detail",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultObject"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/字典值表-数传传输对象"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "字典值表接口"
+        ],
+        "summary": "修改数据",
+        "operationId": "edit",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/字典值表-新增与更新"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultObject"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/dicts/type/{id}": {
+      "get": {
+        "tags": [
+          "字典类型表接口"
+        ],
+        "summary": "详情",
+        "operationId": "detail",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultObject"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/字典类型表-数传传输对象"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "字典类型表接口"
+        ],
+        "summary": "修改数据",
+        "operationId": "edit",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/字典类型表-新增与更新"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultObject"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/warmup": {
+      "post": {
+        "tags": [
+          "(built.in)接口预热初始化"
+        ],
+        "operationId": "post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WarmUpRequestDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultObject"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultWarmUpRequestDTO"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/dicts/value": {
+      "post": {
+        "tags": [
+          "字典值表接口"
+        ],
+        "summary": "新增数据",
+        "operationId": "create",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/字典值表-新增与更新"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultObject"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "字典值表接口"
+        ],
+        "summary": "删除数据",
+        "operationId": "remove",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "format": "int64"
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultObject"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/dicts/type": {
+      "post": {
+        "tags": [
+          "字典类型表接口"
+        ],
+        "summary": "新增数据",
+        "operationId": "create",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/字典类型表-新增与更新"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultObject"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "字典类型表接口"
+        ],
+        "summary": "删除数据",
+        "operationId": "remove",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "format": "int64"
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultObject"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/dicts/refresh": {
+      "post": {
+        "tags": [
+          "字典管理接口"
+        ],
+        "summary": "刷新所有字典缓存",
+        "operationId": "refreshAllCache",
+        "responses": {
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultObject"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultVoid"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/dicts/refresh/{typeCode}": {
+      "post": {
+        "tags": [
+          "字典管理接口"
+        ],
+        "summary": "刷新指定字典类型缓存",
+        "operationId": "refreshCache",
+        "parameters": [
+          {
+            "name": "typeCode",
+            "in": "path",
+            "description": "字典类型编码",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultObject"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultVoid"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/dicts/clear": {
+      "post": {
+        "tags": [
+          "字典管理接口"
+        ],
+        "summary": "清除所有字典缓存",
+        "operationId": "clearAllCache",
+        "responses": {
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultObject"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultVoid"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/dicts/clear/{typeCode}": {
+      "post": {
+        "tags": [
+          "字典管理接口"
+        ],
+        "summary": "清除指定字典类型缓存",
+        "operationId": "clearCache",
+        "parameters": [
+          {
+            "name": "typeCode",
+            "in": "path",
+            "description": "字典类型编码",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultObject"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultVoid"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/zeka-stack/enums": {
+      "get": {
+        "tags": [
+          "枚举值查询服务"
+        ],
+        "summary": "获取所有枚举字典",
+        "operationId": "findAll",
+        "responses": {
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultObject"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultListEnumInfo"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/zeka-stack/enums/{type}": {
+      "get": {
+        "tags": [
+          "枚举值查询服务"
+        ],
+        "summary": "通过枚举类型查询枚举",
+        "operationId": "findByType",
+        "parameters": [
+          {
+            "name": "type",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultObject"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultEnumInfo"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/request-urls": {
+      "get": {
+        "tags": [
+          "(built.in)应用接口信息"
+        ],
+        "operationId": "index",
+        "responses": {
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultObject"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultListRequestToMethodItem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/dicts/value/page": {
+      "get": {
+        "tags": [
+          "字典值表接口"
+        ],
+        "summary": "分页查询",
+        "operationId": "pages",
+        "parameters": [
+          {
+            "name": "autoField",
+            "in": "query",
+            "description": "自动生成的字段, 需要删除!!!",
+            "required": false,
+            "deprecated": true,
+            "schema": {
+              "type": "string",
+              "description": "自动生成的字段, 需要删除!!!"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "当前页, 默认 1",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "description": "当前页, 默认 1",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "每页的数量, 默认 10",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "description": "每页的数量, 默认 10",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "ascs",
+            "in": "query",
+            "description": "正序排序字段",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "正序排序字段"
+            }
+          },
+          {
+            "name": "descs",
+            "in": "query",
+            "description": "倒序排序字段",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "倒序排序字段"
+            }
+          },
+          {
+            "name": "startTime",
+            "in": "query",
+            "description": "待查询记录的开始时间. 格式: [yyyy-MM-dd HH:mm:ss]",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "待查询记录的开始时间. 格式: [yyyy-MM-dd HH:mm:ss]",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "endTime",
+            "in": "query",
+            "description": "待查询记录的结束时间. 格式: [yyyy-MM-dd HH:mm:ss]",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "待查询记录的结束时间. 格式: [yyyy-MM-dd HH:mm:ss]",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "deleted",
+            "in": "query",
+            "description": "是否被删除, 默认未删除",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "是否被删除, 默认未删除",
+              "enum": [
+                "N",
+                "Y"
+              ]
+            }
+          },
+          {
+            "name": "id",
+            "in": "query",
+            "description": "实体ID 新增时可不填,修改时必填",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "description": "实体ID 新增时可不填,修改时必填",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultObject"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "required": [
+                    "type"
+                  ],
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "description": "状态码",
+                      "format": "int32",
+                      "example": 2000
+                    },
+                    "success": {
+                      "type": "boolean",
+                      "description": "请求成功的状态",
+                      "example": true
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "records": {
+                          "type": "array",
+                          "description": "分页数据",
+                          "items": {
+                            "$ref": "#/components/schemas/字典值表-数传传输对象"
+                          }
+                        },
+                        "total": {
+                          "type": "integer",
+                          "description": "总记录数量",
+                          "format": "int64"
+                        },
+                        "size": {
+                          "type": "integer",
+                          "description": "每页显示条数",
+                          "format": "int64"
+                        },
+                        "current": {
+                          "type": "integer",
+                          "description": "当前页数",
+                          "format": "int64"
+                        },
+                        "orders": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/OrderItem"
+                          }
+                        },
+                        "optimizeCountSql": {
+                          "type": "boolean"
+                        },
+                        "searchCount": {
+                          "type": "boolean"
+                        },
+                        "optimizeJoinOfCountSql": {
+                          "type": "boolean"
+                        },
+                        "maxLimit": {
+                          "type": "integer",
+                          "format": "int64",
+                          "nullable": true
+                        },
+                        "countId": {
+                          "type": "string"
+                        },
+                        "pages": {
+                          "type": "integer",
+                          "format": "int64",
+                          "deprecated": true
+                        }
+                      }
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "返回的消息",
+                      "example": "操作成功"
+                    },
+                    "traceId": {
+                      "type": "string",
+                      "description": "溯源标识(业务无需关心此字段)",
+                      "example": "1484501823002316800"
+                    },
+                    "extend": {
+                      "type": "object",
+                      "description": "扩展字段(业务无需关心此字段, 非生产环境的异常信息会写入到此字段)",
+                      "example": "N/A"
+                    },
+                    "type": {
+                      "type": "string"
+                    }
+                  },
+                  "discriminator": {
+                    "propertyName": "type"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/dicts/value/list": {
+      "get": {
+        "tags": [
+          "字典值表接口"
+        ],
+        "summary": "列表查询",
+        "operationId": "list",
+        "parameters": [
+          {
+            "name": "autoField",
+            "in": "query",
+            "description": "自动生成的字段, 需要删除!!!",
+            "required": false,
+            "deprecated": true,
+            "schema": {
+              "type": "string",
+              "description": "自动生成的字段, 需要删除!!!"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "当前页, 默认 1",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "description": "当前页, 默认 1",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "每页的数量, 默认 10",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "description": "每页的数量, 默认 10",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "ascs",
+            "in": "query",
+            "description": "正序排序字段",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "正序排序字段"
+            }
+          },
+          {
+            "name": "descs",
+            "in": "query",
+            "description": "倒序排序字段",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "倒序排序字段"
+            }
+          },
+          {
+            "name": "startTime",
+            "in": "query",
+            "description": "待查询记录的开始时间. 格式: [yyyy-MM-dd HH:mm:ss]",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "待查询记录的开始时间. 格式: [yyyy-MM-dd HH:mm:ss]",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "endTime",
+            "in": "query",
+            "description": "待查询记录的结束时间. 格式: [yyyy-MM-dd HH:mm:ss]",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "待查询记录的结束时间. 格式: [yyyy-MM-dd HH:mm:ss]",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "deleted",
+            "in": "query",
+            "description": "是否被删除, 默认未删除",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "是否被删除, 默认未删除",
+              "enum": [
+                "N",
+                "Y"
+              ]
+            }
+          },
+          {
+            "name": "id",
+            "in": "query",
+            "description": "实体ID 新增时可不填,修改时必填",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "description": "实体ID 新增时可不填,修改时必填",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultObject"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/字典值表-数传传输对象"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/dicts/type/page": {
+      "get": {
+        "tags": [
+          "字典类型表接口"
+        ],
+        "summary": "分页查询",
+        "operationId": "pages",
+        "parameters": [
+          {
+            "name": "autoField",
+            "in": "query",
+            "description": "自动生成的字段, 需要删除!!!",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "自动生成的字段, 需要删除!!!"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "当前页, 默认 1",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "description": "当前页, 默认 1",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "每页的数量, 默认 10",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "description": "每页的数量, 默认 10",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "ascs",
+            "in": "query",
+            "description": "正序排序字段",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "正序排序字段"
+            }
+          },
+          {
+            "name": "descs",
+            "in": "query",
+            "description": "倒序排序字段",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "倒序排序字段"
+            }
+          },
+          {
+            "name": "startTime",
+            "in": "query",
+            "description": "待查询记录的开始时间. 格式: [yyyy-MM-dd HH:mm:ss]",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "待查询记录的开始时间. 格式: [yyyy-MM-dd HH:mm:ss]",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "endTime",
+            "in": "query",
+            "description": "待查询记录的结束时间. 格式: [yyyy-MM-dd HH:mm:ss]",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "待查询记录的结束时间. 格式: [yyyy-MM-dd HH:mm:ss]",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "deleted",
+            "in": "query",
+            "description": "是否被删除, 默认未删除",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "是否被删除, 默认未删除",
+              "enum": [
+                "N",
+                "Y"
+              ]
+            }
+          },
+          {
+            "name": "id",
+            "in": "query",
+            "description": "实体ID 新增时可不填,修改时必填",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "description": "实体ID 新增时可不填,修改时必填",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultObject"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "required": [
+                    "type"
+                  ],
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "description": "状态码",
+                      "format": "int32",
+                      "example": 2000
+                    },
+                    "success": {
+                      "type": "boolean",
+                      "description": "请求成功的状态",
+                      "example": true
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "records": {
+                          "type": "array",
+                          "description": "分页数据",
+                          "items": {
+                            "$ref": "#/components/schemas/字典类型表-数传传输对象"
+                          }
+                        },
+                        "total": {
+                          "type": "integer",
+                          "description": "总记录数量",
+                          "format": "int64"
+                        },
+                        "size": {
+                          "type": "integer",
+                          "description": "每页显示条数",
+                          "format": "int64"
+                        },
+                        "current": {
+                          "type": "integer",
+                          "description": "当前页数",
+                          "format": "int64"
+                        },
+                        "orders": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/OrderItem"
+                          }
+                        },
+                        "optimizeCountSql": {
+                          "type": "boolean"
+                        },
+                        "searchCount": {
+                          "type": "boolean"
+                        },
+                        "optimizeJoinOfCountSql": {
+                          "type": "boolean"
+                        },
+                        "maxLimit": {
+                          "type": "integer",
+                          "format": "int64",
+                          "nullable": true
+                        },
+                        "countId": {
+                          "type": "string"
+                        },
+                        "pages": {
+                          "type": "integer",
+                          "format": "int64",
+                          "deprecated": true
+                        }
+                      }
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "返回的消息",
+                      "example": "操作成功"
+                    },
+                    "traceId": {
+                      "type": "string",
+                      "description": "溯源标识(业务无需关心此字段)",
+                      "example": "1484501823002316800"
+                    },
+                    "extend": {
+                      "type": "object",
+                      "description": "扩展字段(业务无需关心此字段, 非生产环境的异常信息会写入到此字段)",
+                      "example": "N/A"
+                    },
+                    "type": {
+                      "type": "string"
+                    }
+                  },
+                  "discriminator": {
+                    "propertyName": "type"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/dicts/type/list": {
+      "get": {
+        "tags": [
+          "字典类型表接口"
+        ],
+        "summary": "列表查询",
+        "operationId": "list",
+        "parameters": [
+          {
+            "name": "autoField",
+            "in": "query",
+            "description": "自动生成的字段, 需要删除!!!",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "自动生成的字段, 需要删除!!!"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "当前页, 默认 1",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "description": "当前页, 默认 1",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "每页的数量, 默认 10",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "description": "每页的数量, 默认 10",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "ascs",
+            "in": "query",
+            "description": "正序排序字段",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "正序排序字段"
+            }
+          },
+          {
+            "name": "descs",
+            "in": "query",
+            "description": "倒序排序字段",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "倒序排序字段"
+            }
+          },
+          {
+            "name": "startTime",
+            "in": "query",
+            "description": "待查询记录的开始时间. 格式: [yyyy-MM-dd HH:mm:ss]",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "待查询记录的开始时间. 格式: [yyyy-MM-dd HH:mm:ss]",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "endTime",
+            "in": "query",
+            "description": "待查询记录的结束时间. 格式: [yyyy-MM-dd HH:mm:ss]",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "待查询记录的结束时间. 格式: [yyyy-MM-dd HH:mm:ss]",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "deleted",
+            "in": "query",
+            "description": "是否被删除, 默认未删除",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "是否被删除, 默认未删除",
+              "enum": [
+                "N",
+                "Y"
+              ]
+            }
+          },
+          {
+            "name": "id",
+            "in": "query",
+            "description": "实体ID 新增时可不填,修改时必填",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "description": "实体ID 新增时可不填,修改时必填",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultObject"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/字典类型表-数传传输对象"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/dicts/options": {
+      "get": {
+        "tags": [
+          "字典管理接口"
+        ],
+        "summary": "获取所有字典选项",
+        "operationId": "getAllDictionaryOptions",
+        "responses": {
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultObject"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultMapStringList字典选项"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "缺少有效身份"
+          },
+          "403": {
+            "description": "缺少字典读取权限"
+          }
+        },
+        "security": [
+          {
+            "dictionaryBearer": []
+          }
+        ]
+      }
+    },
+    "/dicts/options/{typeCode}": {
+      "get": {
+        "tags": [
+          "字典管理接口"
+        ],
+        "summary": "根据类型编码获取字典选项列表",
+        "operationId": "getDictionaryOptions",
+        "parameters": [
+          {
+            "name": "typeCode",
+            "in": "path",
+            "description": "字典类型编码",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultObject"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultList字典选项"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "缺少有效身份"
+          },
+          "403": {
+            "description": "缺少字典读取权限"
+          }
+        },
+        "security": [
+          {
+            "dictionaryBearer": []
+          }
+        ]
+      }
+    },
+    "/check": {
+      "get": {
+        "tags": [
+          "(built.in)应用接口信息"
+        ],
+        "operationId": "check",
+        "responses": {
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultObject"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultString"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ResultObject": {
+        "required": [
+          "type"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "状态码",
+            "format": "int32",
+            "example": 2000
+          },
+          "success": {
+            "type": "boolean",
+            "description": "请求成功的状态",
+            "example": true
+          },
+          "data": {
+            "type": "object",
+            "description": "承载的数据"
+          },
+          "message": {
+            "type": "string",
+            "description": "返回的消息",
+            "example": "操作成功"
+          },
+          "traceId": {
+            "type": "string",
+            "description": "溯源标识(业务无需关心此字段)",
+            "example": "1484501823002316800"
+          },
+          "extend": {
+            "type": "object",
+            "description": "扩展字段(业务无需关心此字段, 非生产环境的异常信息会写入到此字段)",
+            "example": "N/A"
+          },
+          "type": {
+            "type": "string"
+          }
+        },
+        "discriminator": {
+          "propertyName": "type"
+        }
+      },
+      "字典值表-新增与更新": {
+        "required": [
+          "clientId",
+          "code",
+          "description",
+          "name",
+          "order",
+          "state",
+          "tenantId",
+          "typeCode"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "实体ID 新增时可不填,修改时必填",
+            "format": "int64"
+          },
+          "typeCode": {
+            "type": "string",
+            "description": "字典类型编码"
+          },
+          "code": {
+            "type": "string",
+            "description": "字典值编码"
+          },
+          "name": {
+            "type": "string",
+            "description": "字典值名称"
+          },
+          "description": {
+            "type": "string",
+            "description": "字典值描述"
+          },
+          "order": {
+            "type": "integer",
+            "description": "排序",
+            "format": "int32"
+          },
+          "state": {
+            "type": "string",
+            "description": "字典值状态",
+            "enum": [
+              "DISABLED",
+              "ENABLED"
+            ]
+          },
+          "tenantId": {
+            "type": "string",
+            "description": "租户ID"
+          },
+          "clientId": {
+            "type": "string",
+            "description": "客户端ID"
+          }
+        }
+      },
+      "字典类型表-新增与更新": {
+        "required": [
+          "clientId",
+          "code",
+          "description",
+          "name",
+          "order",
+          "state",
+          "tenantId"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "实体ID 新增时可不填,修改时必填",
+            "format": "int64"
+          },
+          "code": {
+            "type": "string",
+            "description": "字典类型编码"
+          },
+          "name": {
+            "type": "string",
+            "description": "字典类型名称"
+          },
+          "description": {
+            "type": "string",
+            "description": "描述"
+          },
+          "state": {
+            "type": "string",
+            "description": "字典状态",
+            "enum": [
+              "DISABLED",
+              "ENABLED"
+            ]
+          },
+          "order": {
+            "type": "integer",
+            "description": "排序",
+            "format": "int32"
+          },
+          "tenantId": {
+            "type": "string",
+            "description": "租户ID"
+          },
+          "clientId": {
+            "type": "string",
+            "description": "客户端ID"
+          }
+        }
+      },
+      "WarmUpRequestDTO": {
+        "required": [
+          "warmUpBigDecimal",
+          "warmUpString"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "实体ID 新增时可不填,修改时必填"
+          },
+          "warmUpString": {
+            "pattern": "warm me up",
+            "type": "string"
+          },
+          "warmUpNumber": {
+            "maximum": 20,
+            "minimum": 10,
+            "type": "integer",
+            "format": "int32"
+          },
+          "warmUpEnumDto": {
+            "type": "string",
+            "enum": [
+              "WARM",
+              "ME",
+              "UP"
+            ]
+          },
+          "warmUpBigDecimal": {
+            "type": "number"
+          }
+        }
+      },
+      "ResultWarmUpRequestDTO": {
+        "required": [
+          "type"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "状态码",
+            "format": "int32",
+            "example": 2000
+          },
+          "success": {
+            "type": "boolean",
+            "description": "请求成功的状态",
+            "example": true
+          },
+          "data": {
+            "$ref": "#/components/schemas/WarmUpRequestDTO"
+          },
+          "message": {
+            "type": "string",
+            "description": "返回的消息",
+            "example": "操作成功"
+          },
+          "traceId": {
+            "type": "string",
+            "description": "溯源标识(业务无需关心此字段)",
+            "example": "1484501823002316800"
+          },
+          "extend": {
+            "type": "object",
+            "description": "扩展字段(业务无需关心此字段, 非生产环境的异常信息会写入到此字段)",
+            "example": "N/A"
+          },
+          "type": {
+            "type": "string"
+          }
+        },
+        "discriminator": {
+          "propertyName": "type"
+        }
+      },
+      "ResultVoid": {
+        "required": [
+          "type"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "状态码",
+            "format": "int32",
+            "example": 2000
+          },
+          "success": {
+            "type": "boolean",
+            "description": "请求成功的状态",
+            "example": true
+          },
+          "data": {
+            "type": "object",
+            "description": "承载的数据"
+          },
+          "message": {
+            "type": "string",
+            "description": "返回的消息",
+            "example": "操作成功"
+          },
+          "traceId": {
+            "type": "string",
+            "description": "溯源标识(业务无需关心此字段)",
+            "example": "1484501823002316800"
+          },
+          "extend": {
+            "type": "object",
+            "description": "扩展字段(业务无需关心此字段, 非生产环境的异常信息会写入到此字段)",
+            "example": "N/A"
+          },
+          "type": {
+            "type": "string"
+          }
+        },
+        "discriminator": {
+          "propertyName": "type"
+        }
+      },
+      "EnumInfo": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EnumItem"
+            }
+          }
+        },
+        "description": "承载的数据"
+      },
+      "EnumItem": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "desc": {
+            "type": "string"
+          },
+          "value": {
+            "type": "object"
+          }
+        }
+      },
+      "ResultListEnumInfo": {
+        "required": [
+          "type"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "状态码",
+            "format": "int32",
+            "example": 2000
+          },
+          "success": {
+            "type": "boolean",
+            "description": "请求成功的状态",
+            "example": true
+          },
+          "data": {
+            "type": "array",
+            "description": "承载的数据",
+            "items": {
+              "$ref": "#/components/schemas/EnumInfo"
+            }
+          },
+          "message": {
+            "type": "string",
+            "description": "返回的消息",
+            "example": "操作成功"
+          },
+          "traceId": {
+            "type": "string",
+            "description": "溯源标识(业务无需关心此字段)",
+            "example": "1484501823002316800"
+          },
+          "extend": {
+            "type": "object",
+            "description": "扩展字段(业务无需关心此字段, 非生产环境的异常信息会写入到此字段)",
+            "example": "N/A"
+          },
+          "type": {
+            "type": "string"
+          }
+        },
+        "discriminator": {
+          "propertyName": "type"
+        }
+      },
+      "ResultEnumInfo": {
+        "required": [
+          "type"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "状态码",
+            "format": "int32",
+            "example": 2000
+          },
+          "success": {
+            "type": "boolean",
+            "description": "请求成功的状态",
+            "example": true
+          },
+          "data": {
+            "$ref": "#/components/schemas/EnumInfo"
+          },
+          "message": {
+            "type": "string",
+            "description": "返回的消息",
+            "example": "操作成功"
+          },
+          "traceId": {
+            "type": "string",
+            "description": "溯源标识(业务无需关心此字段)",
+            "example": "1484501823002316800"
+          },
+          "extend": {
+            "type": "object",
+            "description": "扩展字段(业务无需关心此字段, 非生产环境的异常信息会写入到此字段)",
+            "example": "N/A"
+          },
+          "type": {
+            "type": "string"
+          }
+        },
+        "discriminator": {
+          "propertyName": "type"
+        }
+      },
+      "RequestToMethodItem": {
+        "type": "object",
+        "properties": {
+          "requestType": {
+            "type": "string"
+          },
+          "requestUrl": {
+            "type": "string"
+          },
+          "controllerName": {
+            "type": "string"
+          },
+          "requestMethodName": {
+            "type": "string"
+          }
+        },
+        "description": "承载的数据"
+      },
+      "ResultListRequestToMethodItem": {
+        "required": [
+          "type"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "状态码",
+            "format": "int32",
+            "example": 2000
+          },
+          "success": {
+            "type": "boolean",
+            "description": "请求成功的状态",
+            "example": true
+          },
+          "data": {
+            "type": "array",
+            "description": "承载的数据",
+            "items": {
+              "$ref": "#/components/schemas/RequestToMethodItem"
+            }
+          },
+          "message": {
+            "type": "string",
+            "description": "返回的消息",
+            "example": "操作成功"
+          },
+          "traceId": {
+            "type": "string",
+            "description": "溯源标识(业务无需关心此字段)",
+            "example": "1484501823002316800"
+          },
+          "extend": {
+            "type": "object",
+            "description": "扩展字段(业务无需关心此字段, 非生产环境的异常信息会写入到此字段)",
+            "example": "N/A"
+          },
+          "type": {
+            "type": "string"
+          }
+        },
+        "discriminator": {
+          "propertyName": "type"
+        }
+      },
+      "字典值表-数传传输对象": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "实体ID 新增时可不填,修改时必填",
+            "format": "int64"
+          },
+          "typeCode": {
+            "type": "string",
+            "description": "字典类型编码"
+          },
+          "code": {
+            "type": "string",
+            "description": "字典值编码"
+          },
+          "name": {
+            "type": "string",
+            "description": "字典值名称"
+          },
+          "description": {
+            "type": "string",
+            "description": "字典值描述"
+          },
+          "order": {
+            "type": "integer",
+            "description": "排序",
+            "format": "int32"
+          },
+          "state": {
+            "type": "string",
+            "description": "字典值状态",
+            "enum": [
+              "DISABLED",
+              "ENABLED"
+            ]
+          },
+          "tenantId": {
+            "type": "string",
+            "description": "租户ID"
+          },
+          "clientId": {
+            "type": "string",
+            "description": "客户端ID"
+          }
+        }
+      },
+      "OrderItem": {
+        "type": "object",
+        "properties": {
+          "column": {
+            "type": "string"
+          },
+          "asc": {
+            "type": "boolean"
+          }
+        }
+      },
+      "字典类型表-数传传输对象": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "实体ID 新增时可不填,修改时必填",
+            "format": "int64"
+          },
+          "code": {
+            "type": "string",
+            "description": "字典类型编码"
+          },
+          "name": {
+            "type": "string",
+            "description": "字典类型名称"
+          },
+          "description": {
+            "type": "string",
+            "description": "描述"
+          },
+          "state": {
+            "type": "string",
+            "description": "字典状态",
+            "enum": [
+              "DISABLED",
+              "ENABLED"
+            ]
+          },
+          "order": {
+            "type": "integer",
+            "description": "排序",
+            "format": "int32"
+          },
+          "tenantId": {
+            "type": "string",
+            "description": "租户ID"
+          },
+          "clientId": {
+            "type": "string",
+            "description": "客户端ID"
+          }
+        }
+      },
+      "ResultMapStringList字典选项": {
+        "required": [
+          "type"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "状态码",
+            "format": "int32",
+            "example": 2000
+          },
+          "success": {
+            "type": "boolean",
+            "description": "请求成功的状态",
+            "example": true
+          },
+          "data": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "description": "承载的数据",
+              "items": {
+                "$ref": "#/components/schemas/字典选项"
+              }
+            },
+            "description": "承载的数据"
+          },
+          "message": {
+            "type": "string",
+            "description": "返回的消息",
+            "example": "操作成功"
+          },
+          "traceId": {
+            "type": "string",
+            "description": "溯源标识(业务无需关心此字段)",
+            "example": "1484501823002316800"
+          },
+          "extend": {
+            "type": "object",
+            "description": "扩展字段(业务无需关心此字段, 非生产环境的异常信息会写入到此字段)",
+            "example": "N/A"
+          },
+          "type": {
+            "type": "string"
+          }
+        },
+        "discriminator": {
+          "propertyName": "type"
+        }
+      },
+      "字典选项": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "string",
+            "description": "选项值"
+          },
+          "label": {
+            "type": "string",
+            "description": "选项标签"
+          },
+          "description": {
+            "type": "string",
+            "description": "选项描述"
+          },
+          "disabled": {
+            "type": "boolean",
+            "description": "是否禁用"
+          },
+          "sortOrder": {
+            "type": "integer",
+            "description": "排序",
+            "format": "int32"
+          }
+        },
+        "description": "承载的数据"
+      },
+      "ResultList字典选项": {
+        "required": [
+          "type"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "状态码",
+            "format": "int32",
+            "example": 2000
+          },
+          "success": {
+            "type": "boolean",
+            "description": "请求成功的状态",
+            "example": true
+          },
+          "data": {
+            "type": "array",
+            "description": "承载的数据",
+            "items": {
+              "$ref": "#/components/schemas/字典选项"
+            }
+          },
+          "message": {
+            "type": "string",
+            "description": "返回的消息",
+            "example": "操作成功"
+          },
+          "traceId": {
+            "type": "string",
+            "description": "溯源标识(业务无需关心此字段)",
+            "example": "1484501823002316800"
+          },
+          "extend": {
+            "type": "object",
+            "description": "扩展字段(业务无需关心此字段, 非生产环境的异常信息会写入到此字段)",
+            "example": "N/A"
+          },
+          "type": {
+            "type": "string"
+          }
+        },
+        "discriminator": {
+          "propertyName": "type"
+        }
+      },
+      "ResultString": {
+        "required": [
+          "type"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "状态码",
+            "format": "int32",
+            "example": 2000
+          },
+          "success": {
+            "type": "boolean",
+            "description": "请求成功的状态",
+            "example": true
+          },
+          "data": {
+            "type": "string",
+            "description": "承载的数据"
+          },
+          "message": {
+            "type": "string",
+            "description": "返回的消息",
+            "example": "操作成功"
+          },
+          "traceId": {
+            "type": "string",
+            "description": "溯源标识(业务无需关心此字段)",
+            "example": "1484501823002316800"
+          },
+          "extend": {
+            "type": "object",
+            "description": "扩展字段(业务无需关心此字段, 非生产环境的异常信息会写入到此字段)",
+            "example": "N/A"
+          },
+          "type": {
+            "type": "string"
+          }
+        },
+        "discriminator": {
+          "propertyName": "type"
+        }
+      }
+    },
+    "securitySchemes": {
+      "dictionaryBearer": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    }
+  }
+}

@@ -356,11 +356,12 @@ make -k -j3 k01-contract k03-identity t01-launcher OUT="$batch_dir" VERSION=2027
   - **依赖**　D01、D02、T02。
   - **验收**　通过 HTTP 核对单类型及全部字典查询；修改测试数据后，授权刷新能读到新值，匿名管理请求被拒绝；关闭预热时确认启动阶段未触发字典查询。参考 [Atom atom-business-system-spring-boot](../../../atom/gitlab/atom-extension-business/atom-business-system-spring-boot)。
 
-- [ ] **T03 · 完善 · 核对 OpenAPI 与真实业务响应**
+- [x] **T03 · 完善 · 核对 OpenAPI 与真实业务响应**
 
   - **改动仓库**　`cubo-starter` 的 openapi、rest；`cubo-starter-examples` 提供字典样本；`supports` 的 zeka-stack-api 提供分页样本。
   - **依赖**　T02、D03。
   - **验收**　导出两条接口的 OpenAPI，校验稳定的 operationId、参数、分页和响应包装，用成功与失败响应核对 schema；关闭接口文档后业务请求仍通过。参考 [v5 fkh-doc-spring-boot](../../../fkh-stack/v5-framework-all/coffee/fkh-doc-spring-boot)、[Atom atom-rest-spring-boot-sample](../../../atom/gitlab/atom-framework-guide/atom-rest-spring-boot-sample)。
+  - **通过 · 2026-12-10**　项目分页的默认与分组文档均返回一层 `Result` 的定义，记录位于 `data.records`，参数错误返回应用自己的 400 模型。字典查询补齐 Bearer JWT 与空体 401、403。两份文档的参数和模型逐项对照了 7 个实际 HTTP 样本，关闭文档后得到相同业务结果。两个消费工程共 6 个用例通过。[改前与改后 OpenAPI、HTTP 样本及复验命令](reports/2026-12-10-openapi/README.md)
 
 - [ ] **A01 · 新增 · 发布可选的业务 MCP Server starter**
 
@@ -368,7 +369,7 @@ make -k -j3 k01-contract k03-identity t01-launcher OUT="$batch_dir" VERSION=2027
   - **依赖**　K03、D03、T03；先在 F01 的 BOM 上验证一种传输。
   - **验收**　标准客户端完成握手、工具发现和调用，字典与项目分页结果分别与 HTTP 样本一致；匿名调用受限工具被拒绝，刷新/清空方法不能被发现或调用。样例无需模型密钥，普通 SSM 的依赖树不引入 MCP。参考 [Atom atom-mcp-spring-boot](../../../atom/gitlab/atom-extension/atom-mcp-spring-boot)、[Atom atom-mcp-spring-boot-sample](../../../atom/gitlab/atom-framework-guide/atom-mcp-spring-boot-sample)。
 
-  - **本地实现 · 2026-12-10**　可选 Servlet starter 已实测标准客户端握手、工具发现、身份检查与业务授权；字典 H2 样例和历史项目分页测试配置分别对照了实际 HTTP 数据。普通 SSM 依赖树中没有 MCP 或 Spring AI。正式发布及原计划中的 T03 契约归档仍待完成。[源码对照与本地结果](2026-12-10-dict-mcp-source-comparison.md)
+  - **本地实现 · 2026-12-10**　可选 Servlet starter 已实测标准客户端握手、工具发现、身份检查与业务授权；字典 H2 样例和历史项目分页测试配置分别对照了实际 HTTP 数据。普通 SSM 依赖树中没有 MCP 或 Spring AI。T03 契约已归档，正式发布待完成。[源码对照与本地结果](2026-12-10-dict-mcp-source-comparison.md)
 
 - [ ] **F07 · 完善 · 随新制品发布自包含 Skill 和开发期知识**
 
