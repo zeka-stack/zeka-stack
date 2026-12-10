@@ -56,3 +56,10 @@ d03-dict:
 	$(BATCH1) d03
 d04-dict-cache:
 	$(BATCH1) d04
+
+# 消息验收按 broker 单独启动临时容器，可传入自定义 Maven settings 与仓库参数。
+.PHONY: m01-rocketmq m01-kafka
+m01-rocketmq:
+	python3 -B cubo-starter-examples/ci/messaging.py rocketmq $(M01_MVN_ARGS)
+m01-kafka:
+	python3 -B cubo-starter-examples/ci/messaging.py kafka $(M01_MVN_ARGS)

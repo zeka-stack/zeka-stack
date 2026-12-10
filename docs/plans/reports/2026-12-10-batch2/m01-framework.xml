@@ -1,0 +1,49 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuites name="M01 框架回归" tests="26">
+  <testsuite name="dev.dong4j.zeka.starter.messaging.adapter.MessagingContextIsolationRegressionTest" tests="2" time="0.076" failures="0" errors="0" skipped="0">
+    <testcase classname="dev.dong4j.zeka.starter.messaging.adapter.MessagingContextIsolationRegressionTest" name="keepsEachConcurrentInvocationIsolated(MessagingType)[1]" time="0.032" />
+    <testcase classname="dev.dong4j.zeka.starter.messaging.adapter.MessagingContextIsolationRegressionTest" name="keepsEachConcurrentInvocationIsolated(MessagingType)[2]" time="0.002" />
+  </testsuite>
+  <testsuite name="dev.dong4j.zeka.starter.messaging.support.MessagingHandlerFailureRegressionTest" tests="3" time="0.009" failures="0" errors="0" skipped="0">
+    <testcase classname="dev.dong4j.zeka.starter.messaging.support.MessagingHandlerFailureRegressionTest" name="propagatesFailureAfterErrorCallback(MessagingType)[1]" time="0.001" />
+    <testcase classname="dev.dong4j.zeka.starter.messaging.support.MessagingHandlerFailureRegressionTest" name="propagatesFailureAfterErrorCallback(MessagingType)[2]" time="0.001" />
+    <testcase classname="dev.dong4j.zeka.starter.messaging.support.MessagingHandlerFailureRegressionTest" name="callbackFailureDoesNotReplaceBusinessFailure" time="0.002" />
+  </testsuite>
+  <testsuite name="dev.dong4j.zeka.starter.messaging.factory.RocketMQContainerRegistryRegressionTest" tests="6" time="1.284" failures="0" errors="0" skipped="0">
+    <testcase classname="dev.dong4j.zeka.starter.messaging.factory.RocketMQContainerRegistryRegressionTest" name="passesRetryLimitBeforeConsumerStarts(Integer)[1]" time="0.308" />
+    <testcase classname="dev.dong4j.zeka.starter.messaging.factory.RocketMQContainerRegistryRegressionTest" name="passesRetryLimitBeforeConsumerStarts(Integer)[2]" time="0.007" />
+    <testcase classname="dev.dong4j.zeka.starter.messaging.factory.RocketMQContainerRegistryRegressionTest" name="passesRetryLimitBeforeConsumerStarts(Integer)[3]" time="0.006" />
+    <testcase classname="dev.dong4j.zeka.starter.messaging.factory.RocketMQContainerRegistryRegressionTest" name="passesRetryLimitBeforeConsumerStarts(Integer)[4]" time="0.006" />
+    <testcase classname="dev.dong4j.zeka.starter.messaging.factory.RocketMQContainerRegistryRegressionTest" name="destroysAndRemovesContainerWhenStartFails" time="0.851" />
+    <testcase classname="dev.dong4j.zeka.starter.messaging.factory.RocketMQContainerRegistryRegressionTest" name="closesRegisteredContainerWithApplicationContext" time="0.05" />
+  </testsuite>
+  <testsuite name="dev.dong4j.zeka.starter.messaging.factory.KafkaContainerRegistrationRegressionTest" tests="2" time="4.584" failures="0" errors="0" skipped="0">
+    <testcase classname="dev.dong4j.zeka.starter.messaging.factory.KafkaContainerRegistrationRegressionTest" name="registersConsumesAndStopsWithConfiguredFactory" time="4.571" />
+    <testcase classname="dev.dong4j.zeka.starter.messaging.factory.KafkaContainerRegistrationRegressionTest" name="missingFactoryFailsClearly" time="0.002" />
+  </testsuite>
+  <testsuite name="dev.dong4j.zeka.starter.messaging.factory.KafkaFailureRecoveryRegressionTest" tests="2" time="9.171" failures="0" errors="0" skipped="0">
+    <testcase classname="dev.dong4j.zeka.starter.messaging.factory.KafkaFailureRecoveryRegressionTest" name="retriesUntilBusinessSucceeds" time="3.807" />
+    <testcase classname="dev.dong4j.zeka.starter.messaging.factory.KafkaFailureRecoveryRegressionTest" name="sendsExhaustedMessageToDeadLetterAndContinues" time="5.363" />
+  </testsuite>
+  <testsuite name="dev.dong4j.zeka.starter.messaging.autoconfigure.KafkaFactoryWiringRegressionTest" tests="3" time="1.335" failures="0" errors="0" skipped="0">
+    <testcase classname="dev.dong4j.zeka.starter.messaging.autoconfigure.KafkaFactoryWiringRegressionTest" name="usesBootConfiguredFactory" time="1.248" />
+    <testcase classname="dev.dong4j.zeka.starter.messaging.autoconfigure.KafkaFactoryWiringRegressionTest" name="unusedKafkaDoesNotRequireFactory" time="0.032" />
+    <testcase classname="dev.dong4j.zeka.starter.messaging.autoconfigure.KafkaFactoryWiringRegressionTest" name="usesApplicationFactory" time="0.043" />
+  </testsuite>
+  <testsuite name="dev.dong4j.zeka.starter.messaging.autoconfigure.RocketMQFactoryWiringRegressionTest" tests="2" time="0.036" failures="0" errors="0" skipped="0">
+    <testcase classname="dev.dong4j.zeka.starter.messaging.autoconfigure.RocketMQFactoryWiringRegressionTest" name="blankNameServerFailsAtRocketRegistration" time="0.022" />
+    <testcase classname="dev.dong4j.zeka.starter.messaging.autoconfigure.RocketMQFactoryWiringRegressionTest" name="missingNameServerFailsAtRocketRegistration" time="0.013" />
+  </testsuite>
+  <testsuite name="dev.dong4j.zeka.starter.messaging.autoconfigure.MessagingMetadataRegressionTest" tests="4" time="0.262" failures="0" errors="0" skipped="0">
+    <testcase classname="dev.dong4j.zeka.starter.messaging.autoconfigure.MessagingMetadataRegressionTest" name="rocketRoundTripPreservesKeyHeadersAndStringPayload" time="0.172" />
+    <testcase classname="dev.dong4j.zeka.starter.messaging.autoconfigure.MessagingMetadataRegressionTest" name="kafkaRoundTripPreservesKeyAndHeaders" time="0.052" />
+    <testcase classname="dev.dong4j.zeka.starter.messaging.autoconfigure.MessagingMetadataRegressionTest" name="concurrentFailuresAreCorrelatedWithoutLeakingPayload(MessagingType, CapturedOutput)[1]" time="0.013" />
+    <testcase classname="dev.dong4j.zeka.starter.messaging.autoconfigure.MessagingMetadataRegressionTest" name="concurrentFailuresAreCorrelatedWithoutLeakingPayload(MessagingType, CapturedOutput)[2]" time="0.002" />
+  </testsuite>
+  <testsuite name="dev.dong4j.zeka.starter.messaging.factory.RocketMQFailureRecoveryRegressionTest" tests="1" time="26.426" failures="0" errors="0" skipped="0">
+    <testcase classname="dev.dong4j.zeka.starter.messaging.factory.RocketMQFailureRecoveryRegressionTest" name="retriesDeadLettersAndCommitsOffsets" time="26.413" />
+  </testsuite>
+  <testsuite name="dev.dong4j.zeka.starter.messaging.factory.RocketMQContainerLifecycleRegressionTest" tests="1" time="40.786" failures="0" errors="0" skipped="0">
+    <testcase classname="dev.dong4j.zeka.starter.messaging.factory.RocketMQContainerLifecycleRegressionTest" name="readsNameServerAndConsumesMessage" time="40.785" />
+  </testsuite>
+</testsuites>

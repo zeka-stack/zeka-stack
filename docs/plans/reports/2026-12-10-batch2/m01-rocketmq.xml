@@ -1,0 +1,8 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuite tests="1" errors="0" failures="0" skipped="0" time="6.307" name="example.m01.M01RocketIT">
+  <testcase name="consumesWithConfiguredRetryLimit" classname="example.m01.M01RocketIT" time="6.294" />
+  <system-out>
+M01 RocketMQ %DLQ%m01-orders-consumer key=m01-poison-1 traceId=trace-poison
+M01 RocketMQ {poison=[m01-poison-1/trace-poison, m01-poison-1/trace-poison, m01-poison-1/trace-poison], good=[m01-good/trace-good], retry=[m01-retry/trace-retry, m01-retry/trace-retry, m01-retry/trace-retry]}
+</system-out>
+</testsuite>

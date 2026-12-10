@@ -1,0 +1,8 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuite tests="1" errors="0" failures="0" skipped="0" time="10.476" name="example.m01.M01KafkaIT">
+  <testcase name="retriesWithApplicationErrorHandler" classname="example.m01.M01KafkaIT" time="10.465" />
+  <system-out>
+M01 Kafka m01-orders.DLT key=m01-poison-1 traceId=trace-poison
+M01 Kafka {poison=[m01-poison-1/trace-poison, m01-poison-1/trace-poison, m01-poison-1/trace-poison], good=[m01-good/trace-good], retry=[m01-retry/trace-retry, m01-retry/trace-retry, m01-retry/trace-retry]}
+</system-out>
+</testsuite>

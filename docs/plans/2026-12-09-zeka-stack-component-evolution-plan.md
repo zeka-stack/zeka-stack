@@ -438,11 +438,12 @@ make -k -j3 k01-contract k03-identity t01-launcher OUT="$batch_dir" VERSION=2027
   - **验收**　A 实例更新并刷新后，B 在约定时限内读到新值；断言 TTL 与 Redis 断连时的行为；仅选 memory 模式的应用无需 Redis 也能启动。参考 [v5 fkh-cache-spring-boot](../../../fkh-stack/v5-framework-all/coffee/fkh-cache-spring-boot)、[Atom atom-cache-spring-boot](../../../atom/gitlab/atom-extension/atom-cache-spring-boot)。
   - **通过 · 2026-12-10**　两个独立 JVM 连接同一 MySQL。memory 模式复现 A 已改、B 仍读旧值；共享 Redis 模式下 B 的下一次 HTTP 查询读到提交值。回滚、按类型刷新、真实过期、公共归属、断连回源和恢复后的授权刷新均通过。[D04 实测记录](reports/2026-12-10-batch2/d04.md)
 
-- [ ] **M01 · 完善 · 分别回归 Kafka 与 RocketMQ 的消费语义**
+- [x] **M01 · 完善 · 分别回归 Kafka 与 RocketMQ 的消费语义**
 
   - **改动仓库**　`cubo-starter` 的 messaging 及两个 broker 适配；`cubo-starter-examples` 的 Kafka、RocketMQ 叶子样例。
   - **依赖**　F04；分别准备隔离 broker，复用 P0-11 至 P0-14 的用例。
   - **验收**　只装一个适配时完成真实发送和消费；制造一次消费失败，核对该 broker 配置对应的重投、恢复或死信结果；并发消息的消息键和 traceId 各自对应。参考 [v5 fkh-mq-spring-boot](../../../fkh-stack/v5-framework-all/coffee/fkh-mq-spring-boot)、[Atom atom-mq-spring-boot](../../../atom/gitlab/atom-extension/atom-mq-spring-boot)。
+  - **通过 · 2026-12-10**　两个独立消费示例均通过统一模板发送、通过默认类型的监听注解接收。RocketMQ 使用业务 YAML 指定两次重投，Kafka 使用业务原生错误处理器指定两次重试。两边的短暂故障均在第三次处理成功，持续失败消息均在第三次后读回死信，后续正常消息各成功一次。并发消息的 key 和 traceId 逐次核对一致。[M01 实测记录](reports/2026-12-10-batch2/m01.md) · [RocketMQ 输出](reports/2026-12-10-batch2/m01-rocketmq.xml) · [Kafka 输出](reports/2026-12-10-batch2/m01-kafka.xml)
 
 - [ ] **G01 · 完善 · 接通 HTTP、异步执行与 MQ 的追踪上下文**
 
