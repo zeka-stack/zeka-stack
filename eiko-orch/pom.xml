@@ -11,7 +11,7 @@
 
     <modules>
         <!-- <module>eiko-apm</module> -->
-        <!-- <module>eiko-jetcache</module> -->
+        <module>eiko-jetcache</module>
         <!-- <module>eiko-nacos</module> -->
         <!-- <module>eiko-schedule</module> -->
         <!-- <module>eiko-sentinel</module> -->
