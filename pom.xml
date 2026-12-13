@@ -14,6 +14,8 @@
         <module>arco-meta</module>
         <module>blen-kernel</module>
         <module>cubo-starter</module>
+        <!-- 认证示例直接依赖 SDK，构建时不需要启动用户中心和认证服务。 -->
+        <module>domi-suite/domi-auth/domi-auth-spring-boot</module>
         <module>cubo-starter-examples</module>
         <!--<module>domi-suite</module>-->
         <module>eiko-orch</module>

@@ -1,0 +1,8 @@
+target/
+logs/
+*.log
+.idea/
+*.iml
+.DS_Store
+.flattened-pom.xml
+dependency-reduced-pom.xml

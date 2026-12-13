@@ -1,0 +1,26 @@
+# Felodata Dashboard(统一认证接入样板). 端口 8080, 无数据库.
+server:
+  port: 8080
+
+spring:
+  application:
+    name: felo-dashboard
+  profiles:
+    active: dev
+
+zeka-stack:
+  logging:
+    file:
+      path: logs
+  auth:
+    # 验签密钥: 必须与 domi-auth 的 zeka-stack.auth-server.signing-key 一致
+    signing-key: zeka-auth-server-dev-signing-key-change-in-production-0
+    # 本应用客户端标识(校验令牌签发对象一致性)
+    client-id: dashboard
+    # 认证服务地址(如启用内置端点代理使用)
+    auth-server-url: http://localhost:8081
+    endpoint-enabled: false
+    ignore-url: [/api/public/**, /api/dashboard/public/**]
+  security:
+    ignore-url:
+      global: [/api/public/**, /api/dashboard/public/**]
